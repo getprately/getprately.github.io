@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Prately — Food Cost Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root{
+        --bg:#F5EFE0;
+        --surface:#FCF9F0;
+        --surface-2:#EFE7D2;
+        --ink:#173B2C;
+        --ink-soft:rgba(23,59,44,.78);
+        --ink-faint:rgba(23,59,44,.58);
+        --green:#173B2C;
+        --green-2:#22493A;
+        --green-deep:#102A1E;
+        --gold:#E7CE8B;
+        --gold-soft:#F0DDA6;
+        --gold-deep:#9A7B2E;
+        --gold-strong:#7C611E;
+        --line:rgba(23,59,44,.20);
+        --line-soft:rgba(23,59,44,.12);
+        --input-bg:#FFFFFF;
+        --warn-bg:#E7CE8B;
+        --warn-ink:#173B2C;
+        --shadow:0 10px 30px rgba(23,59,44,.10);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0E241A;
+          --surface:#173B2C;
+          --surface-2:#1D4433;
+          --ink:#F5EFE0;
+          --ink-soft:rgba(245,239,224,.84);
+          --ink-faint:rgba(245,239,224,.62);
+          --green:#173B2C;
+          --green-2:#22493A;
+          --green-deep:#0B1F16;
+          --gold:#E7CE8B;
+          --gold-soft:#F0DDA6;
+          --gold-deep:#E7CE8B;
+          --gold-strong:#F0DDA6;
+          --line:rgba(245,239,224,.24);
+          --line-soft:rgba(245,239,224,.14);
+          --input-bg:#0F2B1F;
+          --warn-bg:#E7CE8B;
+          --warn-ink:#173B2C;
+          --shadow:0 10px 30px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      [hidden]{display:none !important}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0;
+        background:var(--bg);
+        color:var(--ink);
+        font-family: ui-sans-system, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height:1.5;
+      }
+      .wrap{max-width:980px;margin:0 auto;padding:28px 18px 56px}
+      /* Header */
+      .brand{
+        display:flex;align-items:center;gap:10px;
+        font-family:"Playfair Display", Georgia, "Times New Roman", serif;
+        font-weight:700;letter-spacing:.02em;font-size:1.05rem;color:var(--ink);
+      }
+      .brand-mark{
+        width:34px;height:34px;flex:0 0 34px;border-radius:50%;
+        background:var(--green);color:var(--gold);
+        display:grid;place-items:center;
+        font-family:"Playfair Display", Georgia, serif;font-weight:800;font-size:1.05rem;
+        border:1px solid var(--gold);
+      }
+      @media (prefers-color-scheme: dark){ .brand-mark{background:var(--gold);color:var(--green);border-color:var(--gold)} }
+      h1{
+        font-family:"Playfair Display", Georgia, "Times New Roman", serif;
+        font-weight:800;line-height:1.05;letter-spacing:-.01em;
+        font-size:clamp(2rem,6vw,3.4rem);
+        margin:22px 0 12px;max-width:18ch;
+      }
+      h1 em{font-style:normal;color:var(--gold-deep)}
+      .lede{font-size:1.06rem;color:var(--ink-soft);max-width:62ch;margin:0}
+      .lede strong{color:var(--ink)}
+      .free-note{
+        margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 18px;
+        font-size:.92rem;color:var(--ink-faint);
+      }
+      .free-note span{display:inline-flex;align-items:center;gap:7px}
+      .dot{width:7px;height:7px;border-radius:50%;background:var(--gold-deep);flex:0 0 7px}
+      @media (prefers-color-scheme: dark){ .dot{background:var(--gold)} }
+
+      /* Sections */
+      section{margin-top:34px}
+      .section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+      .step{
+        font-family:"Playfair Display", Georgia, serif;font-weight:700;
+        color:var(--gold-deep);font-size:1rem;white-space:nowrap;
+      }
+      @media (prefers-color-scheme: dark){ .step{color:var(--gold)} }
+      h2{
+        font-family:"Playfair Display", Georgia, serif;
+        font-size:clamp(1.35rem,3.4vw,1.7rem);line-height:1.15;margin:0;font-weight:700;
+      }
+      .section-sub{color:var(--ink-soft);margin:4px 0 16px;max-width:66ch;font-size:.97rem}
+      .card{
+        background:var(--surface);border:1px solid var(--line-soft);
+        border-radius:18px;padding:18px;box-shadow:var(--shadow);
+      }
+      .grid{display:grid;grid-template-columns:1fr;gap:14px}
+      @media (min-width:680px){ .grid.cols-2{grid-template-columns:1fr 1fr} .grid.cols-3{grid-template-columns:repeat(3,1fr)} .grid.cols-4{grid-template-columns:repeat(4,1fr)} }
+      label.field{display:block}
+      label.field > span{
+        display:block;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+        color:var(--ink-faint);margin-bottom:6px;
+      }
+      label.field small{display:block;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-faint);margin-top:5px;font-size:.82rem}
+      input[type="text"], select{
+        width:100%;border:1px solid var(--line);border-radius:10px;
+        background:var(--input-bg);color:var(--ink);
+        padding:10px 12px;font-size:1rem;font-family:inherit;
+      }
+      input[type="text"]:focus, select:focus{outline:2px solid var(--gold-deep);outline-offset:1px;border-color:var(--gold-deep)}
+      @media (prefers-color-scheme: dark){ input[type="text"]:focus, select:focus{outline-color:var(--gold)} }
+      .money{position:relative}
+      .money::before{content:"$";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-faint);font-size:.95rem;pointer-events:none}
+      .money input{padding-left:26px}
+      .pct{position:relative}
+      .pct::after{content:"%";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--ink-faint);font-size:.95rem;pointer-events:none}
+      .pct input{padding-right:28px}
+
+      /* Ingredients */
+      .ing-card{
+        border:1px solid var(--line-soft);border-radius:14px;background:var(--surface);
+        padding:14px;margin-bottom:12px;
+      }
+      .ing-top{display:flex;gap:10px;align-items:flex-end}
+      .ing-top .field{flex:1}
+      .ing-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+      @media (min-width:680px){ .ing-grid{grid-template-columns:repeat(5,1fr)} }
+      .ing-cost{
+        margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-soft);
+        display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+        font-size:.95rem;color:var(--ink-soft);
+      }
+      .ing-cost strong{font-size:1.08rem;color:var(--ink);font-variant-numeric:tabular-nums}
+      .btn{
+        appearance:none;border:1px solid var(--green);background:var(--green);color:var(--gold-soft);
+        border-radius:999px;padding:10px 18px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;
+        min-height:2.75rem;
+      }
+      .btn:active{transform:translateY(1px)}
+      .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+      .btn-remove{
+        flex:0 0 auto;width:42px;height:42px;min-height:42px;border-radius:50%;
+        border:1px solid var(--line);background:transparent;color:var(--ink-soft);
+        font-size:1.25rem;line-height:1;cursor:pointer;
+      }
+      .totals-strip{
+        display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline;
+        background:var(--surface-2);border-radius:12px;padding:14px 16px;margin-top:4px;
+      }
+      .totals-strip .t span{display:block;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+      .totals-strip .t strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
+      .totals-strip .t.hero strong{font-size:1.6rem;font-family:"Playfair Display", Georgia, serif}
+
+      /* Results */
+      .results{
+        background:var(--green);color:#F5EFE0;border-radius:20px;padding:22px 18px;
+        box-shadow:var(--shadow);border:1px solid var(--green-deep);
+      }
+      @media (min-width:680px){ .results{padding:28px} }
+      .results h2{color:#F5EFE0}
+      .results .section-sub{color:rgba(245,239,224,.78)}
+      .res-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      @media (min-width:680px){ .res-grid{grid-template-columns:repeat(4,1fr)} }
+      .res-box{border:1px solid rgba(231,206,139,.35);border-radius:14px;padding:14px;background:rgba(245,239,224,.05)}
+      .res-box span{display:block;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+      .res-box strong{display:block;font-size:1.55rem;line-height:1;font-variant-numeric:tabular-nums;font-family:"Playfair Display", Georgia, serif}
+      .res-box p{margin:7px 0 0;font-size:.86rem;color:rgba(245,239,224,.78)}
+      .res-box.highlight{background:var(--gold);color:var(--green);border-color:var(--gold)}
+      .res-box.highlight span{color:var(--green);opacity:.75}
+      .res-box.highlight p{color:rgba(23,59,44,.82)}
+      .res-box.highlight strong{font-size:1.9rem}
+      .versus{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+      @media (min-width:680px){ .versus{grid-template-columns:1fr 1fr} }
+      .versus .v{border:1px solid rgba(245,239,224,.18);border-radius:14px;padding:14px}
+      .versus .v span{font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(245,239,224,.65)}
+      .versus .v strong{display:block;font-size:1.4rem;margin-top:4px;font-variant-numeric:tabular-nums}
+      .versus .v p{margin:5px 0 0;font-size:.88rem;color:rgba(245,239,224,.75)}
+      .versus .v.winner{border-color:var(--gold);background:rgba(231,206,139,.12)}
+      .versus .v.winner span{color:var(--gold)}
+      .winner-tag{
+        display:inline-block;margin-top:9px;background:var(--gold);color:#173B2C;
+        font-size:.76rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+        padding:4px 9px;border-radius:999px;
+      }
+      .versus .v span.winner-tag{color:#173B2C;background:var(--gold)}
+      .breakdown{margin-top:18px}
+      .breakdown h3, .positioning h3, .channels-in-results h3{
+        font-family:"Playfair Display", Georgia, serif;font-size:1.12rem;margin:0 0 10px;color:#F5EFE0;
+      }
+      .bar{display:flex;height:26px;border-radius:999px;overflow:hidden;border:1px solid rgba(245,239,224,.25)}
+      .bar i{display:block;height:100%}
+      .bar .b-cost{background:#F5EFE0}
+      .bar .b-fees{background:#C8A95C}
+      .bar .b-margin{background:#E7CE8B}
+      .legend{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+      @media (min-width:680px){ .legend{grid-template-columns:repeat(3,1fr)} }
+      .legend div{font-size:.92rem;color:rgba(245,239,224,.85)}
+      .legend strong{color:#F5EFE0;font-variant-numeric:tabular-nums}
+      .legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:baseline}
+      .sum-line{margin-top:10px;font-size:.92rem;color:var(--gold);font-variant-numeric:tabular-nums}
+      .positioning{margin-top:22px}
+      .pos-grid{display:grid;grid-template-columns:1fr;gap:12px}
+      @media (min-width:680px){ .pos-grid{grid-template-columns:repeat(3,1fr)} }
+      .pos{
+        border:1px solid rgba(245,239,224,.20);border-radius:14px;padding:14px;background:rgba(245,239,224,.04);
+      }
+      .pos span{font-size:.76rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(245,239,224,.65)}
+      .pos strong{display:block;font-size:1.5rem;margin:4px 0 6px;font-variant-numeric:tabular-nums;font-family:"Playfair Display", Georgia, serif;color:#F5EFE0}
+      .pos dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.88rem;color:rgba(245,239,224,.82)}
+      .pos dt{color:rgba(245,239,224,.6)} .pos dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+      .tag{
+        display:inline-block;margin-top:10px;font-size:.76rem;font-weight:800;letter-spacing:.03em;
+        padding:5px 9px;border-radius:999px;border:1px solid rgba(231,206,139,.55);color:var(--gold);
+      }
+      .tag.warn{background:var(--gold);color:var(--green);border-color:var(--gold)}
+      .tag.warn-strong{background:#B9974F;color:#102A1E;border-color:#B9974F}
+      .theory{
+        margin-top:18px;border-top:1px solid rgba(245,239,224,.16);padding-top:16px;
+        font-size:.94rem;color:rgba(245,239,224,.84);max-width:68ch;
+      }
+      .theory strong{color:var(--gold)}
+
+      /* Channels */
+      .channel-row{
+        display:grid;grid-template-columns:1fr;gap:12px;
+        border:1px solid var(--line-soft);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--surface);
+      }
+      @media (min-width:680px){ .channel-row{grid-template-columns:1.2fr .7fr 1fr;align-items:end} }
+      .channel-name{font-family:"Playfair Display", Georgia, serif;font-size:1.15rem;font-weight:700}
+      .channel-name small{display:block;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-weight:400;font-size:.86rem;color:var(--ink-faint);margin-top:2px}
+      .channel-price{text-align:left}
+      @media (min-width:680px){ .channel-price{text-align:right} }
+      .channel-price span{display:block;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+      .channel-price strong{font-size:1.55rem;font-variant-numeric:tabular-nums;font-family:"Playfair Display", Georgia, serif}
+      .channel-price p{margin:3px 0 0;font-size:.86rem;color:var(--ink-soft)}
+      .tax-note{
+        display:flex;gap:10px;align-items:flex-start;
+        border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:var(--surface-2);
+        font-size:.95rem;color:var(--ink-soft);
+      }
+      .tax-note strong{color:var(--ink)}
+      .actions{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
+      footer{margin-top:42px;border-top:1px solid var(--line-soft);padding-top:22px}
+      footer .soon{
+        font-family:"Playfair Display", Georgia, serif;font-size:1.2rem;line-height:1.35;max-width:56ch;margin:0 0 10px;
+      }
+      footer p{color:var(--ink-soft);max-width:66ch}
+      footer .disclaimer{font-size:.86rem;color:var(--ink-faint)}
+      .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">P</span><span>Prately</span></div>
+
+      <h1>Prately — know what every plate <em>really</em> costs.</h1>
+      <p class="lede">Build one dish from its ingredients and see, instantly, its <strong>true cost</strong>, its <strong>theoretical food cost</strong> and a <strong>suggested menu price</strong> — including what to charge on each delivery app.</p>
+      <div class="free-note" aria-label="About this calculator">
+        <span><i class="dot"></i>Free sample — no signup</span>
+        <span><i class="dot"></i>Nothing is saved; it resets when you reload</span>
+        <span><i class="dot"></i>Decimals accept a dot or a comma</span>
+      </div>
+
+      <!-- 1. Dish -->
+      <section aria-labelledby="dish-title">
+        <div class="section-head"><span class="step">01</span><h2 id="dish-title">Your dish</h2></div>
+        <p class="section-sub">Start with the plate itself: how many portions the recipe makes, and the per-portion costs that sit outside the ingredients.</p>
+        <div class="card">
+          <div class="grid cols-2">
+            <label class="field"><span>Dish name</span>
+              <input type="text" id="dishName" value="Grilled chicken plate" autocomplete="off" />
+            </label>
+            <label class="field"><span>Recipe yields (portions)</span>
+              <input type="text" id="portions" value="10" inputmode="decimal" autocomplete="off" />
+              <small>The ingredient quantities below are for the whole recipe.</small>
+            </label>
+          </div>
+          <div class="grid cols-3" style="margin-top:14px">
+            <label class="field"><span>Packaging per portion</span>
+              <span class="money"><input type="text" id="packaging" value="0.80" inputmode="decimal" autocomplete="off" /></span>
+              <small>Box, cup, cutlery, bag — per plate served.</small>
+            </label>
+            <label class="field"><span>Labor per portion</span>
+              <span class="money"><input type="text" id="labor" value="1.75" inputmode="decimal" autocomplete="off" /></span>
+              <small>Hands-on kitchen time, per plate served.</small>
+            </label>
+            <label class="field"><span>Current menu price</span>
+              <span class="money"><input type="text" id="currentPrice" value="12.90" inputmode="decimal" autocomplete="off" /></span>
+              <small>What you charge for this dish today, in-house.</small>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Ingredients -->
+      <section aria-labelledby="ing-title">
+        <div class="section-head"><span class="step">02</span><h2 id="ing-title">Ingredients</h2></div>
+        <p class="section-sub">For each ingredient: how much the recipe uses, what you pay for a package, and how big that package is (in the same unit as the quantity). Yield is optional — 100% if you use everything you buy; lower it when trimming or peeling throws part away, and the cost rises to match.</p>
+        <div id="ingredients"></div>
+        <button type="button" class="btn btn-ghost" id="addIngredient">+ Add ingredient</button>
+        <div class="totals-strip" style="margin-top:16px" aria-live="polite">
+          <div class="t hero"><span>Recipe total</span><strong id="recipeTotal">$47.15</strong></div>
+          <div class="t"><span>Cost per portion</span><strong id="portionCostStrip">$4.72</strong></div>
+          <div class="t"><span>Portions</span><strong id="portionsStrip">10</strong></div>
+        </div>
+      </section>
+
+      <!-- 3. Targets -->
+      <section aria-labelledby="targets-title">
+        <div class="section-head"><span class="step">03</span><h2 id="targets-title">Your pricing targets</h2></div>
+        <p class="section-sub">Three numbers steer the suggested price. Every one of them is yours to change — nothing here is fixed.</p>
+        <div class="card">
+          <div class="grid cols-3">
+            <label class="field"><span>Desired margin</span>
+              <span class="pct"><input type="text" id="marginPct" value="35" inputmode="decimal" autocomplete="off" /></span>
+              <small>The share of the price you want left as margin.</small>
+            </label>
+            <label class="field"><span>Card &amp; other fees</span>
+              <span class="pct"><input type="text" id="feesPct" value="4" inputmode="decimal" autocomplete="off" /></span>
+              <small>Card processing and similar per-sale fees.</small>
+            </label>
+            <label class="field"><span>Food cost target</span>
+              <span class="pct"><input type="text" id="fcTargetPct" value="28" inputmode="decimal" autocomplete="off" /></span>
+              <small>The most the portion cost may represent of the price.</small>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Results -->
+      <section aria-labelledby="results-title">
+        <div class="results">
+          <div class="section-head"><span class="step" style="color:var(--gold)">04</span><h2 id="results-title">The numbers for <span id="dishNameOut">Grilled chicken plate</span></h2></div>
+          <p class="section-sub">Updated on every keystroke.</p>
+
+          <div class="res-grid">
+            <div class="res-box">
+              <span>Cost per portion</span>
+              <strong id="portionCost">$4.72</strong>
+              <p>Ingredients only, recipe total ÷ portions.</p>
+            </div>
+            <div class="res-box">
+              <span>True cost</span>
+              <strong id="trueCost">$7.27</strong>
+              <p id="trueCostDetail">Portion $4.72 + packaging $0.80 + labor $1.75.</p>
+            </div>
+            <div class="res-box">
+              <span>Food cost at current price</span>
+              <strong id="fcCurrent">36.6%</strong>
+              <p id="fcCurrentDetail">At $12.90 today, against a 28% target.</p>
+            </div>
+            <div class="res-box highlight">
+              <span>Suggested price</span>
+              <strong id="suggestedPrice">$16.86</strong>
+              <p id="suggestedWhy">Set by the food cost target.</p>
+            </div>
+          </div>
+
+          <div class="versus" aria-label="How the suggested price was chosen">
+            <div class="v" id="marginBox">
+              <span>Price by margin</span>
+              <strong id="marginPrice">$11.92</strong>
+              <p>True cost ÷ (1 − margin − fees). Covers your 35% margin and 4% fees exactly.</p>
+              <span class="winner-tag" id="marginTag" hidden>Sets the price</span>
+            </div>
+            <div class="v" id="fcBox">
+              <span>Price by food cost target</span>
+              <strong id="fcPrice">$16.86</strong>
+              <p>Portion cost ÷ food cost target. Puts the portion cost at exactly 28% of the price.</p>
+              <span class="winner-tag" id="fcTag" hidden>Sets the price</span>
+            </div>
+          </div>
+          <p style="margin:12px 0 0;font-size:.92rem;color:rgba(245,239,224,.8)">The suggested price is the <strong style="color:#F5EFE0">higher</strong> of the two — so neither your margin nor your food cost target is left unprotected.</p>
+
+          <div class="breakdown">
+            <h3>Where the suggested price goes</h3>
+            <div class="bar" aria-hidden="true">
+              <i class="b-cost" id="barCost" style="width:43%"></i>
+              <i class="b-fees" id="barFees" style="width:4%"></i>
+              <i class="b-margin" id="barMargin" style="width:53%"></i>
+            </div>
+            <div class="legend">
+              <div><span class="sw" style="background:#F5EFE0"></span>True cost <strong id="bdCost">$7.27</strong></div>
+              <div><span class="sw" style="background:#C8A95C"></span>Fees <strong id="bdFees">$0.67</strong></div>
+              <div><span class="sw" style="background:#E7CE8B"></span>Margin <strong id="bdMargin">$8.92</strong></div>
+            </div>
+            <p class="sum-line" id="bdSum">$7.27 + $0.67 + $8.92 = $16.86 — the parts add up to the price, exactly.</p>
+          </div>
+
+          <div class="positioning">
+            <h3>Positioning the price</h3>
+            <div class="pos-grid" id="posGrid"></div>
+          </div>
+
+          <div class="theory">
+            <strong>Theoretical food cost (from the recipe card):</strong> the percentages above come from this recipe card — what this dish <em>should</em> cost, portion by portion. That is different from the accounting food cost of a period, which is calculated from purchases and inventory over the month and captures waste, portioning drift and everything else that actually happened.
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Channels -->
+      <section aria-labelledby="channels-title">
+        <div class="section-head"><span class="step">05</span><h2 id="channels-title">Delivery app prices</h2></div>
+        <p class="section-sub">Each channel price is rebuilt from the true cost with that app's commission added in, so your desired margin survives the commission instead of being eaten by it. Commissions are editable — put in the rate on your own contract.</p>
+        <div id="channels">
+          <div class="channel-row" data-channel="DoorDash">
+            <div class="channel-name">DoorDash<small>Marketplace delivery commission</small></div>
+            <label class="field"><span>Commission</span>
+              <span class="pct"><input type="text" class="commission" value="30" inputmode="decimal" autocomplete="off" aria-label="DoorDash commission percent" /></span>
+            </label>
+            <div class="channel-price"><span>Charge on DoorDash</span><strong class="channel-out">$23.45</strong><p class="channel-fc">Food cost 20.1%</p></div>
+          </div>
+          <div class="channel-row" data-channel="Uber Eats">
+            <div class="channel-name">Uber Eats<small>Marketplace delivery commission</small></div>
+            <label class="field"><span>Commission</span>
+              <span class="pct"><input type="text" class="commission" value="30" inputmode="decimal" autocomplete="off" aria-label="Uber Eats commission percent" /></span>
+            </label>
+            <div class="channel-price"><span>Charge on Uber Eats</span><strong class="channel-out">$23.45</strong><p class="channel-fc">Food cost 20.1%</p></div>
+          </div>
+          <div class="channel-row" data-channel="Grubhub">
+            <div class="channel-name">Grubhub<small>Marketplace delivery commission</small></div>
+            <label class="field"><span>Commission</span>
+              <span class="pct"><input type="text" class="commission" value="25" inputmode="decimal" autocomplete="off" aria-label="Grubhub commission percent" /></span>
+            </label>
+            <div class="channel-price"><span>Charge on Grubhub</span><strong class="channel-out">$20.19</strong><p class="channel-fc">Food cost 23.4%</p></div>
+          </div>
+        </div>
+        <div class="tax-note">
+          <span aria-hidden="true" style="font-family:'Playfair Display',Georgia,serif;font-weight:800;color:var(--gold-deep);font-size:1.2rem;line-height:1.2">$</span>
+          <p style="margin:0"><strong>Sales tax is not part of this math.</strong> In the US, sales tax is charged on top of the menu price to the customer — it is not a cost inside your price, so it never enters the calculation above.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="resetBtn">Start over with the example</button>
+        </div>
+      </section>
+
+      <footer>
+        <p class="soon">This calculator is a taste. The full Prately app — saved recipes, sub-recipes that recalculate in cascade, and a price radar — opens soon for founding members.</p>
+        <p>In the full app, your ingredient base keeps a price history: when an ingredient goes up, the radar flags every dish whose food cost broke its target and shows the new suggested price — no spreadsheet rework, no guessing.</p>
+        <p class="disclaimer">Educational pricing tool; not a substitute for your accountant.</p>
+      </footer>
+    </main>
+
+    <script>
+      (function(){
+        "use strict";
+        var $ = function(id){ return document.getElementById(id); };
+
+        function parseNum(v){
+          if (v === null || v === undefined) return 0;
+          var s = String(v).replace(/\s+/g,"").replace(",",".");
+          var n = parseFloat(s);
+          return isFinite(n) ? n : 0;
+        }
+        function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+        function money(n){
+          if (!isFinite(n)) return "—";
+          return "$" + n.toFixed(2);
+        }
+        function pct1(n){
+          if (!isFinite(n)) return "—";
+          return (Math.round(n * 10) / 10).toFixed(1) + "%";
+        }
+
+        var UNITS = ["g","kg","ml","L","each"];
+        var initialIngredients = [
+          { name:"Chicken breast",    qty:"3000", unit:"g",  packPrice:"10.00", packSize:"1000", yieldPct:"" },
+          { name:"Long-grain rice",   qty:"1000", unit:"g",  packPrice:"4.00",  packSize:"1000", yieldPct:"" },
+          { name:"Black beans",       qty:"1000", unit:"g",  packPrice:"5.00",  packSize:"1000", yieldPct:"" },
+          { name:"Mixed vegetables",  qty:"1000", unit:"g",  packPrice:"6.00",  packSize:"1000", yieldPct:"" },
+          { name:"Olive oil",         qty:"100",  unit:"ml", packPrice:"10.00", packSize:"500",  yieldPct:"" },
+          { name:"Seasoning blend",   qty:"30",   unit:"g",  packPrice:"2.50",  packSize:"500",  yieldPct:"" }
+        ];
+
+        var container = $("ingredients");
+
+        function buildRow(data){
+          var card = document.createElement("div");
+          card.className = "ing-card";
+
+          var top = document.createElement("div");
+          top.className = "ing-top";
+          var nameLabel = document.createElement("label");
+          nameLabel.className = "field";
+          nameLabel.innerHTML = "<span>Ingredient</span>";
+          var nameInput = document.createElement("input");
+          nameInput.type = "text"; nameInput.className = "ing-name";
+          nameInput.value = data.name || ""; nameInput.autocomplete = "off";
+          nameInput.setAttribute("aria-label","Ingredient name");
+          nameLabel.appendChild(nameInput);
+          var remove = document.createElement("button");
+          remove.type = "button"; remove.className = "btn-remove"; remove.textContent = "×";
+          remove.setAttribute("aria-label","Remove ingredient");
+          remove.addEventListener("click", function(){
+            if (container.querySelectorAll(".ing-card").length > 1){
+              card.remove(); recalc();
+            }
+          });
+          top.appendChild(nameLabel); top.appendChild(remove);
+
+          var grid = document.createElement("div");
+          grid.className = "ing-grid";
+          function field(labelText, cls, val, decimal){
+            var l = document.createElement("label");
+            l.className = "field";
+            var s = document.createElement("span"); s.textContent = labelText;
+            var i = document.createElement("input");
+            i.type = "text"; i.className = cls; i.value = val; i.autocomplete = "off";
+            if (decimal) i.setAttribute("inputmode","decimal");
+            i.setAttribute("aria-label", labelText);
+            l.appendChild(s); l.appendChild(i);
+            return l;
+          }
+          grid.appendChild(field("Quantity used","ing-qty", data.qty || "", true));
+
+          var unitLabel = document.createElement("label");
+          unitLabel.className = "field";
+          var us = document.createElement("span"); us.textContent = "Unit";
+          var sel = document.createElement("select");
+          sel.className = "ing-unit"; sel.setAttribute("aria-label","Unit");
+          UNITS.forEach(function(u){
+            var o = document.createElement("option"); o.value = u; o.textContent = u;
+            if (u === data.unit) o.selected = true;
+            sel.appendChild(o);
+          });
+          unitLabel.appendChild(us); unitLabel.appendChild(sel);
+          grid.appendChild(unitLabel);
+
+          grid.appendChild(field("Package price ($)","ing-pack-price", data.packPrice || "", true));
+          grid.appendChild(field("Package size","ing-pack-size", data.packSize || "", true));
+          grid.appendChild(field("Yield % (optional)","ing-yield", data.yieldPct || "", true));
+
+          var costLine = document.createElement("div");
+          costLine.className = "ing-cost";
+          costLine.innerHTML = "<span>Ingredient cost in this recipe</span>";
+          var costVal = document.createElement("strong");
+          costVal.className = "ing-cost-val"; costVal.textContent = "$0.00";
+          costLine.appendChild(costVal);
+
+          card.appendChild(top); card.appendChild(grid); card.appendChild(costLine);
+          return card;
+        }
+
+        initialIngredients.forEach(function(d){ container.appendChild(buildRow(d)); });
+
+        $("addIngredient").addEventListener("click", function(){
+          var row = buildRow({ name:"", qty:"", unit:"g", packPrice:"", packSize:"", yieldPct:"" });
+          container.appendChild(row);
+          var n = row.querySelector(".ing-name"); if (n) n.focus();
+          recalc();
+        });
+        $("resetBtn").addEventListener("click", function(){ window.location.reload(); });
+
+        function ingredientCost(card){
+          var qty = parseNum(card.querySelector(".ing-qty").value);
+          var packPrice = parseNum(card.querySelector(".ing-pack-price").value);
+          var packSize = parseNum(card.querySelector(".ing-pack-size").value);
+          var yRaw = card.querySelector(".ing-yield").value;
+          var yieldPct = (String(yRaw).trim() === "") ? 100 : parseNum(yRaw);
+          if (packSize <= 0 || qty <= 0 || yieldPct <= 0) return 0;
+          return round2(qty / packSize * packPrice / (yieldPct / 100));
+        }
+
+        function upTo90(price){
+          var base = Math.floor(price);
+          var cand = base + 0.90;
+          if (cand < price - 1e-9) cand = base + 1 + 0.90;
+          return round2(cand);
+        }
+        function downTo90(price){
+          var base = Math.floor(price);
+          var cand = base + 0.90;
+          if (cand > price + 1e-9) cand = base - 1 + 0.90;
+          return round2(cand);
+        }
+
+        function recalc(){
+          /* Ingredients + recipe */
+          var cards = container.querySelectorAll(".ing-card");
+          var recipeTotal = 0;
+          cards.forEach(function(card){
+            var c = ingredientCost(card);
+            recipeTotal += c;
+            card.querySelector(".ing-cost-val").textContent = money(c);
+          });
+          recipeTotal = round2(recipeTotal);
+
+          var portions = parseNum($("portions").value);
+          if (portions <= 0) portions = 0;
+          var portionCost = portions > 0 ? round2(recipeTotal / portions) : 0;
+          var packaging = round2(parseNum($("packaging").value));
+          var labor = round2(parseNum($("labor").value));
+          var trueCost = round2(portionCost + packaging + labor);
+
+          var margin = parseNum($("marginPct").value) / 100;
+          var fees = parseNum($("feesPct").value) / 100;
+          var fcTarget = parseNum($("fcTargetPct").value) / 100;
+          var currentPrice = round2(parseNum($("currentPrice").value));
+
+          $("recipeTotal").textContent = money(recipeTotal);
+          $("portionCostStrip").textContent = money(portionCost);
+          $("portionsStrip").textContent = portions > 0 ? String(portions) : "—";
+          $("dishNameOut").textContent = $("dishName").value.trim() || "your dish";
+
+          $("portionCost").textContent = money(portionCost);
+          $("trueCost").textContent = money(trueCost);
+          $("trueCostDetail").textContent = "Portion " + money(portionCost) + " + packaging " + money(packaging) + " + labor " + money(labor) + ".";
+
+          /* Food cost at current price */
+          var fcCurrent = currentPrice > 0 ? (portionCost / currentPrice * 100) : NaN;
+          $("fcCurrent").textContent = isFinite(fcCurrent) ? pct1(fcCurrent) : "—";
+          var targetTxt = pct1(fcTarget * 100);
+          if (currentPrice > 0 && isFinite(fcCurrent)){
+            if (fcCurrent > fcTarget * 100 + 0.05){
+              $("fcCurrentDetail").textContent = "At " + money(currentPrice) + " today — above your " + targetTxt + " target. The plate is priced too low for its recipe.";
+            } else {
+              $("fcCurrentDetail").textContent = "At " + money(currentPrice) + " today — within your " + targetTxt + " target.";
+            }
+          } else {
+            $("fcCurrentDetail").textContent = "Enter a current menu price to see it.";
+          }
+
+          /* The two candidate prices */
+          var denomMargin = 1 - margin - fees;
+          var marginPrice = denomMargin > 0 ? round2(trueCost / denomMargin) : NaN;
+          var fcPrice = fcTarget > 0 ? round2(portionCost / fcTarget) : NaN;
+
+          $("marginPrice").textContent = isFinite(marginPrice) ? money(marginPrice) : "—";
+          $("fcPrice").textContent = isFinite(fcPrice) ? money(fcPrice) : "—";
+
+          var suggested = NaN, winner = "";
+          if (isFinite(marginPrice) && isFinite(fcPrice)){
+            if (fcPrice >= marginPrice){ suggested = fcPrice; winner = "fc"; }
+            else { suggested = marginPrice; winner = "margin"; }
+          } else if (isFinite(marginPrice)){ suggested = marginPrice; winner = "margin"; }
+          else if (isFinite(fcPrice)){ suggested = fcPrice; winner = "fc"; }
+
+          $("marginBox").classList.toggle("winner", winner === "margin");
+          $("fcBox").classList.toggle("winner", winner === "fc");
+          $("marginTag").hidden = winner !== "margin";
+          $("fcTag").hidden = winner !== "fc";
+
+          $("suggestedPrice").textContent = isFinite(suggested) ? money(suggested) : "—";
+          $("suggestedWhy").textContent = winner === "fc"
+            ? "Set by the food cost target — it is the higher of the two prices."
+            : (winner === "margin" ? "Set by your desired margin — it is the higher of the two prices." : "Check your targets.");
+
+          /* Breakdown of the suggested price — sums exactly */
+          if (isFinite(suggested) && suggested > 0){
+            var feesAmt = round2(suggested * fees);
+            var marginAmt = round2(suggested - trueCost - feesAmt);
+            $("bdCost").textContent = money(trueCost);
+            $("bdFees").textContent = money(feesAmt);
+            $("bdMargin").textContent = money(marginAmt);
+            $("bdSum").textContent = money(trueCost) + " + " + money(feesAmt) + " + " + money(marginAmt) + " = " + money(suggested) + " — the parts add up to the price, exactly.";
+            $("barCost").style.width = (trueCost / suggested * 100) + "%";
+            $("barFees").style.width = (feesAmt / suggested * 100) + "%";
+            $("barMargin").style.width = Math.max(0, marginAmt / suggested * 100) + "%";
+          }
+
+          /* Positioning options */
+          var posGrid = $("posGrid");
+          posGrid.innerHTML = "";
+          if (isFinite(suggested) && suggested > 0){
+            var options = [
+              { label:"Exact suggested price", price:suggested },
+              { label:"Rounded up to .90", price:upTo90(suggested) },
+              { label:"Rounded down to .90", price:downTo90(suggested) }
+            ];
+            options.forEach(function(opt){
+              if (opt.price <= 0) return;
+              var fAmt = round2(opt.price * fees);
+              var mAmt = round2(opt.price - trueCost - fAmt);
+              var mPct = mAmt / opt.price * 100;
+              var fcPct = portionCost / opt.price * 100;
+              var breaks = fcPct > fcTarget * 100 + 0.05;
+              var div = document.createElement("div");
+              div.className = "pos";
+              var tagHtml = breaks
+                ? '<span class="tag warn">Breaks the ' + targetTxt + ' food cost target</span>'
+                : '<span class="tag">Within the ' + targetTxt + ' target</span>';
+              div.innerHTML =
+                "<span>" + opt.label + "</span>" +
+                "<strong>" + money(opt.price) + "</strong>" +
+                "<dl>" +
+                "<dt>Real food cost</dt><dd>" + pct1(fcPct) + "</dd>" +
+                "<dt>Real margin</dt><dd>" + pct1(mPct) + " (" + money(mAmt) + ")</dd>" +
+                "<dt>Fees</dt><dd>" + money(fAmt) + "</dd>" +
+                "</dl>" + tagHtml;
+              posGrid.appendChild(div);
+            });
+          }
+
+          /* Channels — same desired margin after commission */
+          document.querySelectorAll(".channel-row").forEach(function(row){
+            var commission = parseNum(row.querySelector(".commission").value) / 100;
+            var denom = 1 - margin - fees - commission;
+            var out = row.querySelector(".channel-out");
+            var fcEl = row.querySelector(".channel-fc");
+            if (denom > 0){
+              var price = round2(trueCost / denom);
+              out.textContent = money(price);
+              fcEl.textContent = "Food cost " + pct1(portionCost / price * 100) + " · your " + pct1(margin * 100) + " margin is preserved after the " + pct1(commission * 100) + " commission";
+            } else {
+              out.textContent = "—";
+              fcEl.textContent = "Margin + fees + commission reach 100% — no price can preserve the margin.";
+            }
+          });
+        }
+
+        document.addEventListener("input", function(e){
+          if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) recalc();
+        });
+        document.addEventListener("change", function(e){
+          if (e.target && e.target.tagName === "SELECT") recalc();
+        });
+
+        recalc();
+      })();
+    </script>
+  </body>
+</html>
