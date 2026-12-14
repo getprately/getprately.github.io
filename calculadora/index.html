@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Calculadora PrecificaCMV — Custo certo, CMV e preço sugerido do prato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  /* Identidade do produto — 3 cores: verde profundo #173B2C (base),
+     dourado #E7CE8B (único destaque), marfim #F5EFE0 (neutro).
+     Só tons dessas três matizes entram na página. */
+  :root{
+    --bg:#F5EFE0; --surface:#FDFBF4; --surface-2:#F3EDDA;
+    --ink:#173B2C; --ink-2:#3D5A4C; --muted:#71857A;
+    --green-deep:#173B2C; --green:#1E4D38; --green-mid:#4E7A63; --green-soft:#8FAE9C; --green-pale:#DCE7DC;
+    --gold:#E7CE8B; --gold-strong:#C9A24A; --gold-deep:#8A6D1F; --gold-pale:#F7EDCB;
+    --line:#E0D7BC; --line-2:#CFC39E;
+    --radius:18px; --shadow:0 1px 2px rgba(23,59,44,.06),0 12px 32px -18px rgba(23,59,44,.28);
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0C2016; --surface:#173B2C; --surface-2:#1E4D38;
+      --ink:#F5EFE0; --ink-2:#D9D2B8; --muted:#9DB4A6;
+      --green-pale:#2A5A43;
+      --gold-deep:#E7CE8B;
+      --line:#2A5A43; --line-2:#3D7057;
+      --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 32px -18px rgba(0,0,0,.65);
+      color-scheme:dark;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;font-size:16px;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+  a{color:var(--gold-deep)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px 64px}
+
+  /* ---------- Intro ---------- */
+  .intro{background:var(--green-deep);color:var(--bg);margin:0 -20px;padding:34px 20px 30px;position:relative;overflow:hidden}
+  @media (prefers-color-scheme: dark){ .intro{background:#0C2016;border-bottom:1px solid var(--line)} }
+  .intro-inner{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.5fr .9fr;gap:28px;align-items:end}
+  .brandline{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em;font-size:.95rem;color:var(--gold)}
+  .brandline svg{flex:none}
+  .intro h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(1.9rem,5.2vw,3.1rem);line-height:1.04;margin:14px 0 12px;letter-spacing:-.01em}
+  .intro h1 em{font-family:"Source Serif 4",serif;font-style:italic;font-weight:500;color:var(--gold)}
+  .intro p{margin:0;color:#D9D2B8;max-width:56ch;font-size:1.02rem}
+  .intro-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .istat{background:rgba(245,239,224,.06);border:1px solid rgba(231,206,139,.3);border-radius:14px;padding:12px 14px}
+  .istat b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.25rem;color:#F5EFE0;line-height:1.1}
+  .istat span{font-size:.78rem;color:#B9C4B2}
+  @media (max-width:820px){ .intro-inner{grid-template-columns:1fr} }
+  @media (max-width:480px){ .intro-stats{grid-template-columns:1fr} }
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;margin-top:26px;align-items:start}
+  @media (max-width:960px){ .layout{grid-template-columns:1fr} }
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-bottom:20px}
+  .card h2{font-family:"Bricolage Grotesque",sans-serif;font-size:1.28rem;font-weight:800;margin:0 0 4px;line-height:1.2}
+  .card .sub{color:var(--ink-2);font-size:.92rem;margin:0 0 16px}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--green-deep);color:var(--gold);font-size:.82rem;font-weight:800;margin-right:8px;vertical-align:2px}
+  @media (prefers-color-scheme: dark){ .step{background:var(--gold);color:var(--green-deep)} }
+
+  label{font-size:.8rem;font-weight:700;color:var(--ink-2);display:block;margin-bottom:5px}
+  .hint{font-size:.76rem;color:var(--muted);font-weight:400;margin-top:3px}
+  input[type="text"],input[type="number"],select{width:100%;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 11px;font:inherit;font-size:.95rem}
+  input:focus,select:focus{outline:2px solid var(--gold-strong);outline-offset:1px;border-color:var(--gold-strong)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){ .grid2{grid-template-columns:1fr} }
+  .field{margin-bottom:14px}
+
+  .seg{display:flex;background:var(--surface-2);border:1.5px solid var(--line-2);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:700;font-size:.88rem;border-radius:9px;padding:10px 8px;cursor:pointer;min-height:44px}
+  .seg button[aria-pressed="true"]{background:var(--green-deep);color:#F5EFE0}
+  @media (prefers-color-scheme: dark){ .seg button[aria-pressed="true"]{background:var(--gold);color:var(--green-deep)} }
+
+  /* Ingredients */
+  .ing{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--surface-2)}
+  .ing-top{display:flex;gap:10px;align-items:end;margin-bottom:10px}
+  .ing-top .grow{flex:1}
+  .ing-fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pack-row{display:flex;gap:6px}
+  .pack-row input{flex:1;min-width:0}
+  .pack-row select{width:66px;flex:none;padding:9px 6px}
+  @media (max-width:560px){ .ing-fields{grid-template-columns:1fr 1fr} }
+  .icon-btn{border:1.5px solid var(--line-2);background:var(--surface);color:var(--gold-deep);border-radius:10px;width:44px;height:44px;flex:none;cursor:pointer;font-size:1.05rem;line-height:1;font-weight:800}
+  .btn{border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;padding:12px 18px;min-height:48px;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+  .btn-gold{background:var(--gold);color:var(--green-deep)}
+  .btn-gold:hover{background:var(--gold-strong)}
+  .btn-ghost{background:transparent;border:1.5px solid var(--line-2);color:var(--ink)}
+  .btn-green{background:var(--green-deep);color:#F5EFE0;width:100%}
+  @media (prefers-color-scheme: dark){ .btn-green{background:var(--gold);color:var(--green-deep)} }
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn-row .btn{flex:1;min-width:150px}
+  .tip{display:flex;gap:10px;align-items:flex-start;background:var(--gold-pale);border-radius:12px;padding:12px 14px;font-size:.87rem;color:var(--ink-2);margin-top:12px}
+  @media (prefers-color-scheme: dark){ .tip{background:#2A2410;color:var(--ink-2)} }
+  .tip b{color:var(--ink)}
+  .tip .mark{font-family:"Source Serif 4",serif;font-style:italic;color:var(--gold-deep);font-size:1.15rem;line-height:1.2;flex:none}
+
+  /* Custo certo — etapa 3 */
+  .cost-box{background:var(--green-deep);color:#F5EFE0;border-radius:14px;padding:18px;margin-top:4px}
+  @media (prefers-color-scheme: dark){ .cost-box{background:#0C2016;border:1px solid var(--line)} }
+  .cost-rows{font-size:.92rem}
+  .cost-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed rgba(231,206,139,.3)}
+  .cost-row span{color:#D9D2B8}
+  .cost-row b{font-variant-numeric:tabular-nums}
+  .cost-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:14px 0 4px;background:rgba(245,239,224,.12)}
+  .cost-bar div{transition:width .5s ease}
+  .cost-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px}
+  .cost-total span{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+  .cost-total b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.9rem;line-height:1;color:#F5EFE0}
+  .cost-box .note{color:#B9C4B2;font-size:.82rem;margin:10px 0 0}
+
+  /* Sliders */
+  .slider-row{display:grid;grid-template-columns:1fr 92px;gap:12px;align-items:center}
+  input[type="range"]{width:100%;accent-color:var(--gold-strong);min-height:32px;padding:0}
+
+  /* Summary */
+  .summary{position:sticky;top:16px}
+  @media (max-width:960px){ .summary{position:static} }
+  .summary-card{background:var(--green-deep);color:#F5EFE0;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+  @media (prefers-color-scheme: dark){ .summary-card{background:#12291D;border:1px solid var(--line)} }
+  .summary-card h2{font-family:"Bricolage Grotesque",sans-serif;margin:0 0 2px;font-size:1.2rem;color:#F5EFE0}
+  .summary-card .sub{color:#B9C4B2;font-size:.88rem;margin:0 0 18px}
+  .big-price{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(2.4rem,6vw,3.2rem);line-height:1;color:var(--gold)}
+  .big-label{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#B9C4B2;margin-bottom:6px}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
+  .kpi{background:rgba(245,239,224,.06);border:1px solid rgba(245,239,224,.12);border-radius:12px;padding:12px}
+  .kpi span{display:block;font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#B9C4B2}
+  .kpi b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.3rem;color:#F5EFE0}
+  .kpi small{display:block;color:#CFC9B0;font-size:.76rem}
+
+  /* Decomposição */
+  .dec-bar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:rgba(245,239,224,.12);margin:10px 0 12px}
+  .dec-bar div{transition:width .5s ease}
+  .dec-list{list-style:none;margin:0;padding:0;font-size:.9rem}
+  .dec-list li{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px dashed rgba(231,206,139,.22)}
+  .dec-list li:last-child{border-bottom:0}
+  .dot{width:11px;height:11px;border-radius:3px;flex:none}
+  .dec-list .who{flex:1;color:#D9D2B8}
+  .dec-list b{font-variant-numeric:tabular-nums;color:#F5EFE0}
+  .dec-list .pct{color:#B9C4B2;font-size:.8rem;min-width:52px;text-align:right}
+  .dec-sum{font-size:.82rem;color:#B9C4B2;margin:8px 0 0}
+
+  /* Posicionamento */
+  .pos-list{display:grid;gap:10px;margin-top:10px}
+  .pos-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(245,239,224,.06);border:1.5px solid rgba(245,239,224,.16);border-radius:12px;padding:12px 14px;color:#F5EFE0;font:inherit;cursor:pointer;min-height:56px}
+  .pos-opt:hover{border-color:rgba(231,206,139,.55)}
+  .pos-opt[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--green-deep)}
+  .pos-opt .p-price{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:1.25rem;line-height:1.1;white-space:nowrap}
+  .pos-opt .p-info{flex:1;font-size:.8rem;line-height:1.35;color:#CFC9B0}
+  .pos-opt[aria-pressed="true"] .p-info{color:#3D5A4C}
+  .pos-opt .p-info b{display:block;font-size:.86rem;color:#F5EFE0}
+  .pos-opt[aria-pressed="true"] .p-info b{color:var(--green-deep)}
+  .pos-opt .p-check{font-weight:800;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;visibility:hidden}
+  .pos-opt[aria-pressed="true"] .p-check{visibility:visible}
+
+  .cmv-bar{height:12px;border-radius:99px;background:rgba(245,239,224,.12);overflow:hidden;margin:8px 0 6px}
+  .cmv-fill{height:100%;border-radius:99px;background:var(--gold);transition:width .5s ease,background .3s}
+  .badge{display:inline-block;border-radius:99px;padding:5px 12px;font-size:.8rem;font-weight:800}
+  /* Semáforo fora: os níveis se diferenciam pela intensidade do dourado, pelo símbolo e pelo rótulo */
+  .badge-l1{background:#2A5A43;color:#F5EFE0}
+  .badge-l2{background:#F7EDCB;color:#173B2C}
+  .badge-l3{background:#E7CE8B;color:#173B2C}
+  .badge-l4{background:#F5EFE0;color:#173B2C;box-shadow:inset 0 0 0 2px #C9A24A}
+  .warn-box{display:none;background:#F5EFE0;color:#173B2C;border:2px solid var(--gold-strong);border-radius:12px;padding:12px 14px;font-size:.88rem;margin-top:14px;font-weight:600}
+  .warn-box.show{display:block}
+  .diag{margin-top:14px;font-size:.9rem;color:#D9D2B8}
+  .diag b{color:#F5EFE0}
+  .diag .loss{color:var(--gold)}
+  .driver-line{font-size:.88rem;color:#D9D2B8;margin:10px 0 0}
+  .driver-line b{color:var(--gold)}
+  .pos-opt .p-warn{display:block;font-size:.74rem;font-weight:700;color:var(--gold);margin-top:2px}
+  .pos-opt[aria-pressed="true"] .p-warn{color:#8A6D1F}
+
+  /* Guide */
+  .guide{margin-top:34px}
+  .guide h2{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(1.5rem,3.5vw,2rem);margin:0 0 6px}
+  .guide .lead{color:var(--ink-2);max-width:68ch;margin:0 0 20px}
+  .guide-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  @media (max-width:760px){ .guide-grid{grid-template-columns:1fr} }
+  .gcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .gcard h3{font-family:"Bricolage Grotesque",sans-serif;margin:0 0 8px;font-size:1.08rem;display:flex;gap:10px;align-items:center}
+  .gcard p{margin:0;color:var(--ink-2);font-size:.93rem}
+  .gcard .num{font-family:"Source Serif 4",serif;font-style:italic;color:var(--gold-deep);font-size:1.3rem;line-height:1}
+  .formula{background:var(--green-deep);color:#F5EFE0;border-radius:var(--radius);padding:22px;margin-top:16px}
+  @media (prefers-color-scheme: dark){ .formula{background:#12291D;border:1px solid var(--line)} }
+  .formula h3{font-family:"Bricolage Grotesque",sans-serif;margin:0 0 8px;color:#F5EFE0}
+  .formula code{display:block;font-family:ui-monospace,Menlo,monospace;background:rgba(245,239,224,.07);border:1px solid rgba(231,206,139,.3);border-radius:10px;padding:12px 14px;font-size:.88rem;color:var(--gold);white-space:normal;word-break:break-word}
+  .formula p{color:#D9D2B8;font-size:.9rem;margin:10px 0 0}
+  .cmv-scale{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+  @media (max-width:760px){ .cmv-scale{grid-template-columns:1fr 1fr} }
+  .scale-item{border-radius:12px;padding:12px;font-size:.85rem}
+  .scale-item b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
+  .s1{background:var(--green-deep);color:#F5EFE0}
+  .s2{background:var(--green-pale);color:var(--ink)}
+  .s3{background:var(--gold-pale);color:var(--ink)}
+  .s4{background:var(--gold);color:var(--green-deep)}
+  .fineprint{color:var(--muted);font-size:.8rem;margin-top:22px;max-width:75ch}
+  .toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:var(--green-deep);color:#F5EFE0;padding:12px 20px;border-radius:99px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:.3s;z-index:50;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="intro">
+    <div class="intro-inner">
+      <div>
+        <div class="brandline">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 21a12 9 0 0 1 24 0" stroke="#E7CE8B" stroke-width="2.2" stroke-linecap="round"/><path d="M16 12V9" stroke="#E7CE8B" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="1.8" fill="#F5EFE0"/><path d="M2 25h28" stroke="#F5EFE0" stroke-width="2.2" stroke-linecap="round"/><path d="M8 28.5h16" stroke="#E7CE8B" stroke-width="2.2" stroke-linecap="round" opacity=".6"/></svg>
+          PrecificaCMV · Calculadora gratuita
+        </div>
+        <h1>Quanto custa o seu prato — <em>e por quanto você deveria vender?</em></h1>
+        <p>Monte a ficha técnica e a calculadora faz o resto sozinha: soma os ingredientes, acrescenta embalagem e operação, aplica o imposto e mostra o custo certo, o CMV e o preço sugerido — já nos cenários da nova tributação (transição de 2027 e regime pleno do IBS+CBS). Direto no navegador, sem baixar planilha.</p>
+      </div>
+      <div class="intro-stats" aria-label="O que a calculadora entrega">
+        <div class="istat"><b>Custo certo</b><span>ingredientes + embalagem + operação, por prato</span></div>
+        <div class="istat"><b>Preço sugerido</b><span>automático — respeita a margem e o CMV alvo</span></div>
+        <div class="istat"><b>Nova tributação</b><span>cenários 2027 e regime pleno — redução de 40% no preparo</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div>
+      <!-- PASSO 1 -->
+      <section class="card" aria-labelledby="h-prato">
+        <h2 id="h-prato"><span class="step">1</span>O prato</h2>
+        <p class="sub">Comece pelo básico. O exemplo abaixo é editável — troque pelo seu prato, seus ingredientes e seus valores.</p>
+        <div class="field">
+          <label for="dishName">Nome do prato</label>
+          <input type="text" id="dishName" value="Prato executivo de frango">
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>Tipo de venda</label>
+            <div class="seg" role="group" aria-label="Tipo de venda">
+              <button type="button" id="typePrep" aria-pressed="true">Preparado no local</button>
+              <button type="button" id="typeResale" aria-pressed="false">Revenda</button>
+            </div>
+            <p class="hint">Na nova tributação, prato preparado no local tem redução de 40% de IBS/CBS. Item de revenda, não (LC 214/2025, arts. 273–276).</p>
+          </div>
+          <div class="field">
+            <label for="portions">Rendimento da receita (porções)</label>
+            <input type="number" id="portions" min="1" step="1" value="10">
+            <p class="hint">Quantas porções essa ficha inteira rende. A calculadora divide o custo da receita por esse número.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASSO 2 -->
+      <section class="card" aria-labelledby="h-ing">
+        <h2 id="h-ing"><span class="step">2</span>Ficha técnica — ingredientes</h2>
+        <p class="sub">Para cada ingrediente: quanto vai na receita, quanto custa o pacote e qual o tamanho dele. O custo de cada um sai sozinho — e pode digitar com vírgula (ex.: 28,90) que a calculadora entende e recalcula tudo na hora. O <strong>fator de correção (FC)</strong> corrige a perda na limpeza — ex.: 1 kg comprado que rende 800 g limpos tem FC 1,25.</p>
+        <div id="ingList"></div>
+        <button type="button" class="btn btn-ghost" id="addIng">+ Adicionar ingrediente</button>
+        <div class="tip">
+          <span class="mark" aria-hidden="true">i</span>
+          <p style="margin:0"><b>Dica de custo:</b> use o preço da sua última compra e o tamanho real do pacote. É esse detalhe — e não o “achismo” — que separa a ficha que funciona da ficha de gaveta.</p>
+        </div>
+      </section>
+
+      <!-- PASSO 3 -->
+      <section class="card" aria-labelledby="h-custos">
+        <h2 id="h-custos"><span class="step">3</span>Custos além dos ingredientes</h2>
+        <p class="sub">Ingrediente não é o custo inteiro do prato. Quem conta só a ficha paga a diferença do próprio bolso — é aqui que o custo fica completo.</p>
+        <div class="grid2">
+          <div class="field">
+            <label for="packCost">Embalagem por prato (R$)</label>
+            <input type="text" inputmode="decimal" id="packCost" value="1,50">
+            <p class="hint">Marmitex, pote, sacola, talher descartável — o que sai junto com cada prato.</p>
+          </div>
+          <div class="field">
+            <label for="laborCost">Mão de obra e operação por prato (R$)</label>
+            <input type="text" inputmode="decimal" id="laborCost" value="3,50">
+            <p class="hint">Gás, energia e o tempo de quem prepara, divididos por prato. Não sabe o valor? Some quanto a cozinha custa por mês e divida pelo número de pratos do mês.</p>
+          </div>
+        </div>
+
+        <div class="cost-box" aria-live="polite">
+          <div class="cost-rows">
+            <div class="cost-row"><span>Ingredientes (custo da porção, da ficha acima)</span><b id="cbIng">R$ 0,00</b></div>
+            <div class="cost-row"><span>+ Embalagem</span><b id="cbPack">R$ 0,00</b></div>
+            <div class="cost-row"><span>+ Mão de obra e operação</span><b id="cbLabor">R$ 0,00</b></div>
+          </div>
+          <div class="cost-bar" aria-hidden="true">
+            <div id="cbBarIng" style="background:#F5EFE0;width:0%"></div>
+            <div id="cbBarPack" style="background:#8FAE9C;width:0%"></div>
+            <div id="cbBarLabor" style="background:#E7CE8B;width:0%"></div>
+          </div>
+          <div class="cost-total"><span>Custo certo do prato</span><b id="cbTotal">R$ 0,00</b></div>
+          <p class="note">É esse valor — e não só os ingredientes — que a calculadora usa para montar o preço sugerido.</p>
+        </div>
+      </section>
+
+      <!-- PASSO 4 -->
+      <section class="card" aria-labelledby="h-param">
+        <h2 id="h-param"><span class="step">4</span>Margem, impostos e taxas</h2>
+        <p class="sub">O preço sugerido respeita dois alvos ao mesmo tempo: a sua margem e o seu CMV alvo. A calculadora monta o preço dos dois jeitos — “por dentro”, pagando custo certo, impostos e taxas — e vale o maior dos dois. Assim, o sugerido nunca fura nenhum dos alvos.</p>
+
+        <div class="field">
+          <label for="marginRange">Margem desejada sobre o preço: <span id="marginLabel">35%</span></label>
+          <div class="slider-row">
+            <input type="range" id="marginRange" min="0" max="60" step="1" value="35">
+            <input type="text" inputmode="decimal" id="marginInput" value="35" aria-label="Margem desejada em porcentagem">
+          </div>
+          <p class="hint">Margem é a fatia do preço que sobra depois de pagar o prato, o imposto e as taxas. <strong>Da margem saem os outros custos fixos (aluguel, contas) e o seu lucro</strong> — por isso ela precisa ser maior do que o lucro que você quer no bolso. Não confunda com markup, que é calculado sobre o custo.</p>
+        </div>
+
+        <div class="field">
+          <label for="cmvTarget">CMV alvo (%)</label>
+          <input type="text" inputmode="decimal" id="cmvTarget" value="28">
+          <p class="hint">CMV teórico da ficha (food cost) é quanto os ingredientes representam do preço deste prato. Alvo saudável: até 28%. Se o preço calculado só pela margem deixar o CMV acima do alvo, a calculadora sobe o sugerido até o CMV bater o alvo — e avisa quem definiu o preço.</p>
+        </div>
+
+        <div class="field">
+          <label for="feePct">Taxas de cartão / aplicativo (%)</label>
+          <input type="text" inputmode="decimal" id="feePct" value="4">
+          <p class="hint">Use a taxa média do seu canal de venda principal (cartão, iFood e similares). Não vende por aplicativo nem cartão? Deixe 0.</p>
+        </div>
+
+        <div class="field">
+          <label>Impostos — cenário da nova tributação</label>
+          <div class="seg" role="group" aria-label="Cenário de impostos">
+            <button type="button" id="taxT2027" aria-pressed="false">2027 — início da transição</button>
+            <button type="button" id="taxPleno" aria-pressed="true">Regime pleno — IBS+CBS</button>
+            <button type="button" id="taxManual" aria-pressed="false">Alíquota manual</button>
+          </div>
+          <p class="hint">Os dois cenários usam alíquotas de referência <strong>estimadas</strong>. É do <strong>Simples Nacional</strong>? Use a <strong>alíquota manual</strong> com a carga efetiva do seu DAS.</p>
+        </div>
+
+        <div id="taxScenarioFields">
+          <div class="field">
+            <label for="refRate">Alíquota combinada de referência IBS + CBS (%)</label>
+            <input type="text" inputmode="decimal" id="refRate" value="26,5">
+            <p class="hint" id="refRateHint">Estimativa de referência para o regime pleno, ao fim da transição. Ajuste conforme a orientação do seu contador.</p>
+          </div>
+          <p class="hint" id="taxEffectiveNote" style="font-size:.85rem"></p>
+          <p class="hint" style="font-size:.85rem">Para precificar, esses percentuais são tratados como <strong>carga efetiva sobre o preço de venda</strong> — a conta é feita “por dentro”. Na nota fiscal, o IBS/CBS aparece destacado <strong>“por fora”</strong>, somado ao preço: são duas formas de mostrar o imposto, e a que serve para montar o preço é a de dentro.</p>
+          <div class="tip">
+            <span class="mark" aria-hidden="true">i</span>
+            <p style="margin:0"><b>Imposto Seletivo (bebidas açucaradas):</b> ele tende a já vir embutido no preço de compra da bebida. Por isso a calculadora <b>não</b> soma o IS de novo no preço de venda — lance o preço cheio do pacote na ficha técnica da bebida, para não contar o imposto duas vezes.</p>
+          </div>
+        </div>
+
+        <div id="taxManualFields" hidden>
+          <div class="field">
+            <label for="manualRate">Sua alíquota efetiva de impostos (%)</label>
+            <input type="text" inputmode="decimal" id="manualRate" value="8">
+            <p class="hint">Ex.: a carga efetiva do DAS, se você é do Simples Nacional, ou a alíquota efetiva do seu regime atual (presumido etc.).</p>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:6px">
+          <label for="currentPrice">Preço que você cobra hoje (R$) — opcional</label>
+          <input type="text" inputmode="decimal" id="currentPrice" value="27,90" placeholder="Ex.: 27,90">
+          <p class="hint">Preenchendo, a calculadora mostra a sua margem real nesse preço e quanto fica na mesa por prato.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- RESUMO -->
+    <aside class="summary" aria-labelledby="h-resumo">
+      <div class="summary-card">
+        <h2 id="h-resumo">Resultado do prato</h2>
+        <p class="sub" id="summaryDish">Prato executivo de frango</p>
+
+        <div class="big-label">Preço sugerido de venda</div>
+        <div class="big-price" id="suggestedPrice">R$ 0,00</div>
+        <p class="driver-line" id="driverLine"></p>
+
+        <div class="kpis">
+          <div class="kpi"><span>Custo certo do prato</span><b id="kpiCerto">R$ 0,00</b><small>ingredientes + embalagem + operação</small></div>
+          <div class="kpi"><span>Ingredientes por porção</span><b id="kpiPortionCost">R$ 0,00</b><small id="kpiRecipeCost"></small></div>
+          <div class="kpi"><span>CMV teórico da ficha (food cost)</span><b id="kpiCmv">0%</b><small id="kpiCmvNote">ingredientes ÷ preço sugerido</small></div>
+          <div class="kpi"><span>Imposto efetivo</span><b id="kpiTax">0%</b><small id="kpiTaxNote"></small></div>
+        </div>
+
+        <div class="big-label">Preço de cardápio — posicionamento</div>
+        <p style="font-size:.85rem;color:#CFC9B0;margin:0">O sugerido é o ponto de partida, não uma ordem. Escolha como ele aparece no cardápio — a margem real de cada opção já vem calculada:</p>
+        <div class="pos-list" id="posList" role="group" aria-label="Opções de preço de cardápio"></div>
+
+        <div class="big-label" style="margin-top:20px">Para onde vai cada real do preço</div>
+        <div class="dec-bar" aria-hidden="true">
+          <div id="decBarCost" style="background:#F5EFE0;width:0%"></div>
+          <div id="decBarTax" style="background:#8FAE9C;width:0%"></div>
+          <div id="decBarFees" style="background:#4E7A63;width:0%"></div>
+          <div id="decBarMargin" style="background:#E7CE8B;width:0%"></div>
+        </div>
+        <ul class="dec-list">
+          <li><span class="dot" style="background:#F5EFE0"></span><span class="who">pagam o custo do prato</span><b id="decCost">R$ 0,00</b><span class="pct" id="decCostPct">0%</span></li>
+          <li><span class="dot" style="background:#8FAE9C"></span><span class="who">pagam o imposto</span><b id="decTax">R$ 0,00</b><span class="pct" id="decTaxPct">0%</span></li>
+          <li id="decFeesRow"><span class="dot" style="background:#4E7A63"></span><span class="who">pagam as taxas</span><b id="decFees">R$ 0,00</b><span class="pct" id="decFeesPct">0%</span></li>
+          <li><span class="dot" style="background:#E7CE8B"></span><span class="who">são a sua margem</span><b id="decMargin">R$ 0,00</b><span class="pct" id="decMarginPct">0%</span></li>
+        </ul>
+        <p class="dec-sum" id="decSum"></p>
+
+        <div class="big-label" style="margin-top:18px">Termômetro do CMV teórico da ficha — no preço sugerido</div>
+        <div class="cmv-bar"><div class="cmv-fill" id="cmvFill" style="width:0%"></div></div>
+        <span class="badge badge-l1" id="cmvBadge">—</span>
+        <p class="diag" style="font-size:.8rem;margin-top:10px">Este é o <b>CMV teórico da ficha</b> (food cost): ingredientes ÷ preço deste prato. É diferente do <b>CMV contábil do mês</b> — estoque inicial + compras − estoque final, dividido pelo faturamento do período — que mede o restaurante inteiro, não um prato só.</p>
+        <p class="diag" id="diagCurrent"></p>
+
+        <div class="warn-box" id="warnBox">A soma de margem + impostos + taxas chegou a 100% ou mais — não sobra espaço para pagar o custo do prato. Reduza algum percentual para o preço fazer sentido.</div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2 style="font-size:1.1rem">Levar a ficha com você</h2>
+        <p class="sub">Baixe o resumo em PDF para imprimir e colar na parede da cozinha, ou copie o resumo para colar no WhatsApp.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-green" id="btnPdf">↓ Baixar resumo (PDF)</button>
+        </div>
+        <div class="btn-row" style="margin-top:10px">
+          <button type="button" class="btn btn-ghost" id="btnCopy">Copiar resumo</button>
+          <button type="button" class="btn btn-ghost" id="btnExample">Restaurar exemplo</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- GUIA -->
+  <section class="guide" aria-labelledby="h-guia">
+    <h2 id="h-guia">Guia rápido: precificar na nova tributação</h2>
+    <p class="lead">O companheiro da calculadora — o mesmo conteúdo do PDF. A reforma muda a lógica do imposto sobre o que você vende, e quem separa o cardápio direito sai na frente.</p>
+
+    <div class="guide-grid">
+      <article class="gcard">
+        <h3><span class="num">01</span> Preparado × revenda: a separação que vale dinheiro</h3>
+        <p>No regime específico de bares e restaurantes da LC 214/2025 (arts. 273–276), o que é <strong>preparado no local</strong> tem redução de 40% na alíquota de IBS/CBS. O que é <strong>revenda</strong> (refrigerante, suco de caixinha, sobremesa industrializada) paga a alíquota cheia. Misturar os dois no mesmo item do cardápio faz você pagar imposto a mais no prato inteiro — por isso a segregação na nota é obrigatória.</p>
+      </article>
+      <article class="gcard">
+        <h3><span class="num">02</span> 2027: a CBS entra cheia</h3>
+        <p>A partir de 2027, a CBS substitui PIS/Cofins com a alíquota cheia do novo sistema, e o IBS avança na transição. Quem montar a ficha técnica agora — com custo por ingrediente e tipo de venda separado — reprica o cardápio em minutos quando a virada chegar, em vez de correr atrás do prejuízo depois.</p>
+      </article>
+      <article class="gcard">
+        <h3><span class="num">03</span> Imposto Seletivo nas bebidas</h3>
+        <p>Bebidas açucaradas entram no Imposto Seletivo em 2027. Na prática, ele tende a já vir <strong>embutido no preço que você paga ao fornecedor</strong> — por isso a calculadora não soma o IS de novo no preço de venda. Lance o preço cheio do pacote na ficha técnica da bebida, separada da comida, e cuidado para não contar o imposto duas vezes.</p>
+      </article>
+      <article class="gcard">
+        <h3><span class="num">04</span> Margem não é markup</h3>
+        <p>Markup multiplica o custo (custo × 2 = “100% de markup”), mas quem paga as contas é a <strong>margem sobre o preço</strong>. Um prato de custo R$ 10 vendido a R$ 20 tem markup de 100% — e margem de 50% <em>antes</em> de impostos e taxas. É por isso que esta calculadora trabalha “por dentro”, já descontando tudo do preço final.</p>
+      </article>
+    </div>
+
+    <div class="formula">
+      <h3>A conta por trás do preço sugerido</h3>
+      <code>Preço sugerido = o MAIOR entre [ Custo certo ÷ (1 − margem − impostos − taxas) ] e [ Ingredientes por porção ÷ CMV alvo ]</code>
+      <p>A conta cruza dois alvos: a margem que você quer e o CMV que você aceita. Vale o maior dos dois preços — assim o sugerido sempre entrega a margem <em>e</em> mantém o CMV no alvo. E o custo certo não é só o ingrediente: é a porção da ficha técnica <strong>mais</strong> a embalagem <strong>mais</strong> a mão de obra e a operação de cada prato. Exemplo da calculadora: custo certo de R$ 14,43, margem de 35%, impostos de 15,9% e taxas de 4% → preço pela margem de R$ 32,00. Mas os ingredientes (R$ 9,43) divididos pelo CMV alvo de 28% pedem R$ 33,68 — a R$ 32,00 o CMV ficaria em 29,5%, acima do alvo. O sugerido é R$ 33,68: quem manda é o CMV. Se você contasse só os ingredientes e aplicasse “o dobro do custo”, venderia a R$ 18,86 achando que lucra metade — quando, depois de embalagem, operação, imposto e taxas, sobrariam só R$ 0,68 por prato, antes de aluguel e contas: prejuízo na prática.</p>
+    </div>
+
+    <div class="cmv-scale" aria-label="Faixas de CMV em relação ao seu CMV alvo">
+      <div class="scale-item s1"><b id="scaleB1">✓ Até 28%</b>CMV ideal — no alvo</div>
+      <div class="scale-item s2"><b id="scaleB2">! 28% a 33%</b>Acima do alvo — ajuste preço, porção ou ficha</div>
+      <div class="scale-item s3"><b id="scaleB3">! 33% a 38%</b>Atenção — revise ficha e fornecedores</div>
+      <div class="scale-item s4"><b id="scaleB4">!! Acima de 38%</b>Risco — o prato provavelmente dá prejuízo</div>
+    </div>
+
+    <p class="fineprint">Simulador educativo do PrecificaCMV. As alíquotas de referência de IBS/CBS são estimativas editáveis e a aplicação do regime específico depende do enquadramento do seu restaurante — confirme os percentuais com o seu contador antes de repricar o cardápio. Base legal citada: Lei Complementar 214/2025, arts. 273–276 (regime específico de bares e restaurantes). Os dados que você digita ficam só no seu navegador; nada é enviado a servidor.</p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var fmtBRL = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+  var fmtPct = function(v){ return (Math.round(v*10)/10).toString().replace(".",",") + "%"; };
+  var round2 = function(v){ return Math.round(v*100)/100; };
+
+  /* Leitura de números do jeito brasileiro. Campos type="number" rejeitam
+     a vírgula em vários navegadores e webviews (a tecla simplesmente não
+     entra), então quem digitava "28,90" ou "1,25" via o valor não mudar —
+     e a conta não corrigia. Por isso os campos decimais são texto com
+     teclado decimal e TODA leitura passa por parseBR: aceita vírgula ou
+     ponto como decimal e ponto como milhar ("1.800" = 1800). */
+  function parseBR(v){
+    if(typeof v==="number") return v;
+    if(v==null) return NaN;
+    var s = String(v).replace(/[^\d.,-]/g,"");
+    if(!s) return NaN;
+    var hasComma = s.indexOf(",")>=0, hasDot = s.indexOf(".")>=0;
+    if(hasComma && hasDot) s = s.replace(/\./g,"").replace(",",".");
+    else if(hasComma) s = s.replace(",",".");
+    else if(hasDot){
+      var parts = s.split(".");
+      if(parts.length>2 || (parts.length===2 && parts[1].length===3 && parts[0].replace("-","").length>=1 && parts[0].replace("-","").length<=3 && s.charAt(0)!=="0")) s = s.replace(/\./g,"");
+    }
+    return parseFloat(s);
+  }
+  function fmtNumBR(v, dec){
+    if(v==null || isNaN(v)) return "";
+    var p = Math.pow(10,dec), n = Math.round(v*p)/p;
+    return String(n).replace(".",",");
+  }
+  function fmtMoneyIn(v){
+    if(v==null || isNaN(v)) return "";
+    return (Math.round(v*100)/100).toFixed(2).replace(".",",");
+  }
+  function ingDisplay(f, v){
+    if(typeof v!=="number") return v==null ? "" : v;
+    if(f==="packPrice") return fmtMoneyIn(v);
+    return fmtNumBR(v,3);
+  }
+  function ingReformat(f, el){
+    var v = parseBR(el.value);
+    if(f==="packPrice") el.value = fmtMoneyIn(v);
+    else if(f==="qty"||f==="fc"||f==="packSize") el.value = fmtNumBR(v,3);
+  }
+
+  var EXAMPLE = [
+    {name:"Peito de frango", qty:1800, unit:"g", fc:1.15, packPrice:28.90, packSize:1000, packUnit:"g"},
+    {name:"Arroz branco (cru)", qty:800, unit:"g", fc:1.00, packPrice:27.90, packSize:5000, packUnit:"g"},
+    {name:"Legumes variados", qty:1200, unit:"g", fc:1.30, packPrice:14.90, packSize:1000, packUnit:"g"},
+    {name:"Azeite / óleo", qty:100, unit:"ml", fc:1.00, packPrice:24.90, packSize:500, packUnit:"ml"},
+    {name:"Temperos e sal", qty:50, unit:"g", fc:1.00, packPrice:18.00, packSize:500, packUnit:"g"}
+  ];
+
+  var state = { type:"prep", taxMode:"pleno", ingredients:[], chosen:"exact" };
+
+  /* Unidades: quantidade e tamanho do pacote são normalizados para a
+     mesma base antes de dividir (kg→g ×1000; L→ml ×1000). Sem isso,
+     lançar a quantidade em kg e o pacote em gramas errava o custo por
+     um fator de 1.000. "un" só combina com "un": famílias diferentes
+     (massa × volume × unidade) não se misturam — custo 0. */
+  var UNIT_FACTOR = { g:1, kg:1000, ml:1, L:1000, un:1 };
+  var UNIT_FAMILY = { g:"massa", kg:"massa", ml:"volume", L:"volume", un:"un" };
+
+  function ingCost(ing){
+    var ps = parseBR(ing.packSize)||0, pp = parseBR(ing.packPrice)||0;
+    var q = parseBR(ing.qty)||0, fc = parseBR(ing.fc);
+    if(isNaN(fc)||fc===0) fc = 1;
+    if(ps<=0) return 0;
+    var pu = ing.packUnit || ing.unit;
+    if(UNIT_FAMILY[ing.unit] !== UNIT_FAMILY[pu]) return 0;
+    var qBase = q * (UNIT_FACTOR[ing.unit]||1);
+    var psBase = ps * (UNIT_FACTOR[pu]||1);
+    if(psBase<=0) return 0;
+    return (qBase*fc/psBase)*pp;
+  }
+
+  function renderIngredients(){
+    var list = $("ingList"); list.innerHTML = "";
+    state.ingredients.forEach(function(ing, idx){
+      var div = document.createElement("div"); div.className = "ing";
+      div.innerHTML =
+        '<div class="ing-top"><div class="grow"><label>Ingrediente</label>'+
+        '<input type="text" data-f="name" value=""></div>'+
+        '<button type="button" class="icon-btn" aria-label="Remover ingrediente">✕</button></div>'+
+        '<div class="ing-fields">'+
+        '<div><label>Qtd. na receita</label><input type="text" inputmode="decimal" data-f="qty"></div>'+
+        '<div><label>Unidade</label><select data-f="unit"><option value="g">g</option><option value="ml">ml</option><option value="un">un</option><option value="kg">kg</option><option value="L">L</option></select></div>'+
+        '<div><label>Fator de correção</label><input type="text" inputmode="decimal" data-f="fc"></div>'+
+        '<div><label>Preço do pacote (R$)</label><input type="text" inputmode="decimal" data-f="packPrice"></div>'+
+        '<div><label>Tamanho do pacote</label><div class="pack-row"><input type="text" inputmode="decimal" data-f="packSize"><select data-f="packUnit" aria-label="Unidade do tamanho do pacote"><option value="g">g</option><option value="ml">ml</option><option value="un">un</option><option value="kg">kg</option><option value="L">L</option></select></div></div>'+
+        '<div><label>Custo na receita</label><input type="text" data-f="costOut" readonly tabindex="-1" style="background:transparent;border-style:dashed;font-weight:800"></div>'+
+        '</div>';
+      var inputs = div.querySelectorAll("input,select");
+      inputs.forEach(function(el){
+        var f = el.getAttribute("data-f");
+        if(f==="costOut"){ el.value = fmtBRL.format(ingCost(ing)); return; }
+        if(f==="unit"){ el.value = ing.unit; }
+        else if(f==="packUnit"){ el.value = ing.packUnit || ing.unit; }
+        else { el.value = ingDisplay(f, ing[f]); }
+        el.addEventListener("input", function(){
+          state.ingredients[idx][f] = el.value;
+          recalc();
+          var out = div.querySelector('[data-f="costOut"]');
+          if(out) out.value = fmtBRL.format(ingCost(state.ingredients[idx]));
+        });
+        el.addEventListener("change", function(){
+          state.ingredients[idx][f] = el.value;
+          ingReformat(f, el);
+          state.ingredients[idx][f] = el.value;
+          recalc();
+          var out = div.querySelector('[data-f="costOut"]');
+          if(out) out.value = fmtBRL.format(ingCost(state.ingredients[idx]));
+        });
+      });
+      div.querySelector(".icon-btn").addEventListener("click", function(){
+        state.ingredients.splice(idx,1); renderIngredients(); recalc();
+      });
+      list.appendChild(div);
+    });
+  }
+
+  function num(id){ var v = parseBR($(id).value); return isNaN(v)?0:v; }
+
+  /* Cenários da nova tributação — os dois são ESTIMATIVAS rotuladas:
+     2027 combina CBS de 11,3% (referência do TCU) + IBS de 0,1% = 11,4%;
+     o regime pleno usa 26,5% combinados. Preparado no local aplica a
+     redução de 40% (×0,6); revenda paga a alíquota cheia. O Imposto
+     Seletivo NÃO entra na alíquota do preço: ele tende a já vir embutido
+     no preço de compra da bebida (ver orientação no passo 4). */
+  function taxScenarioName(){
+    if(state.taxMode==="t2027") return "2027 — início da transição (estimativa)";
+    if(state.taxMode==="pleno") return "Regime pleno — IBS+CBS (estimativa)";
+    return "Alíquota manual";
+  }
+
+  function effectiveTax(){
+    if(state.taxMode==="manual") return { rate:num("manualRate"), note:"alíquota manual informada", scenario:"Alíquota manual" };
+    var ref = num("refRate");
+    if(state.type==="prep") return { rate: ref*0.6, note:"IBS+CBS com redução de 40% (preparo no local)", scenario:taxScenarioName() };
+    return { rate: ref, note:"IBS+CBS cheio (revenda)", scenario:taxScenarioName() };
+  }
+
+  /* Decompõe um preço em custo / imposto / taxas / margem.
+     A margem é o RESTO da conta: assim os valores exibidos somam
+     exatamente o preço, sem erro de arredondamento. */
+  function decompose(price, certo, taxRate, feeRate){
+    var cost = round2(certo);
+    var taxV = round2(price*taxRate/100);
+    var feeV = round2(price*feeRate/100);
+    var marginV = round2(price - cost - taxV - feeV);
+    return { cost:cost, tax:taxV, fees:feeV, margin:marginV };
+  }
+
+  function to90Down(p){
+    var whole = Math.floor(p);
+    var cand = whole + 0.90;
+    if(cand > p + 1e-9) cand = whole - 1 + 0.90;
+    return round2(cand);
+  }
+
+  function cmvVerdict(cmv, target){
+    var t = target>0 ? target : 28;
+    if(!(cmv>0)) return {cls:"badge-l1", fill:"#E7CE8B", text:"Preencha a ficha para ver o diagnóstico"};
+    if(cmv<=t+0.05) return {cls:"badge-l1", fill:"#E7CE8B", text:"✓ CMV ideal — no alvo (até "+fmtPct(t)+")"};
+    if(cmv<=t+5) return {cls:"badge-l2", fill:"#C9A24A", text:"! CMV acima do alvo ("+fmtPct(t)+"–"+fmtPct(t+5)+") — ajuste preço, porção ou ficha"};
+    if(cmv<=t+10) return {cls:"badge-l3", fill:"#A8842F", text:"! CMV em atenção ("+fmtPct(t+5)+"–"+fmtPct(t+10)+") — revise ficha e fornecedores"};
+    return {cls:"badge-l4", fill:"#F5EFE0", text:"!! CMV alto (acima de "+fmtPct(t+10)+") — risco de prejuízo neste prato"};
+  }
+
+  var last = null;
+
+  function recalc(){
+    var portions = Math.max(1, num("portions")||1);
+    var recipeCost = state.ingredients.reduce(function(s,i){ return s+ingCost(i); },0);
+    var ingPortion = recipeCost/portions;
+    var pack = num("packCost"), labor = num("laborCost");
+    var certo = ingPortion + pack + labor;
+    var margin = num("marginInput"), fees = num("feePct");
+    var cmvTarget = num("cmvTarget");
+    var tax = effectiveTax();
+    var denom = 1 - (margin + fees + tax.rate)/100;
+    /* Preço sugerido = o MAIOR entre o preço pela margem e o preço pelo
+       CMV alvo. Assim o sugerido sempre entrega a margem desejada E
+       mantém o CMV no máximo no alvo — nunca promete um e fura o outro. */
+    var priceByMargin = denom>0 ? round2(certo/denom) : 0;
+    var priceByCmv = (cmvTarget>0 && ingPortion>0) ? round2(ingPortion/(cmvTarget/100)) : 0;
+    var driver = priceByCmv>priceByMargin ? "cmv" : "margin";
+    var suggested = denom>0 ? Math.max(priceByMargin, priceByCmv) : 0;
+    var cmvSug = suggested>0 ? ingPortion/suggested*100 : 0;
+
+    $("summaryDish").textContent = $("dishName").value || "Prato sem nome";
+    $("suggestedPrice").textContent = denom>0 ? fmtBRL.format(suggested) : "—";
+    var dl = $("driverLine");
+    if(denom>0 && suggested>0){
+      if(cmvTarget<=0){
+        dl.innerHTML = "Defina um <b>CMV alvo</b> no passo 4 para a calculadora cruzar margem e CMV — por enquanto, este preço veio só da margem.";
+      } else if(driver==="cmv"){
+        dl.innerHTML = "Quem definiu este preço foi o <b>CMV</b>: só pela margem sairia <b>"+fmtBRL.format(priceByMargin)+"</b>, mas pra o CMV bater "+fmtPct(cmvTarget)+" o preço precisa ser <b>"+fmtBRL.format(suggested)+"</b>.";
+      } else {
+        dl.innerHTML = "Quem definiu foi a <b>margem</b>: o CMV fica em "+fmtPct(cmvSug)+", abaixo do alvo de "+fmtPct(cmvTarget)+" — folga boa.";
+      }
+    } else { dl.textContent = ""; }
+
+    // Etapa 3 — custo certo
+    $("cbIng").textContent = fmtBRL.format(ingPortion);
+    $("cbPack").textContent = fmtBRL.format(pack);
+    $("cbLabor").textContent = fmtBRL.format(labor);
+    $("cbTotal").textContent = fmtBRL.format(certo);
+    var cTot = certo>0 ? certo : 1;
+    $("cbBarIng").style.width = (ingPortion/cTot*100) + "%";
+    $("cbBarPack").style.width = (pack/cTot*100) + "%";
+    $("cbBarLabor").style.width = (labor/cTot*100) + "%";
+
+    // KPIs
+    $("kpiCerto").textContent = fmtBRL.format(certo);
+    $("kpiPortionCost").textContent = fmtBRL.format(ingPortion);
+    $("kpiRecipeCost").textContent = "receita inteira: " + fmtBRL.format(recipeCost) + " ÷ " + portions + " porções";
+    $("kpiTax").textContent = fmtPct(tax.rate);
+    $("kpiTaxNote").textContent = tax.note;
+    if(state.taxMode!=="manual"){
+      var scNote = state.taxMode==="t2027"
+        ? "Cenário 2027 — início da transição (estimativa): CBS de 11,3% (referência do TCU) + IBS de 0,1% = 11,4% combinados."
+        : "Cenário regime pleno — IBS+CBS (estimativa): 26,5% combinados, ao fim da transição.";
+      $("taxEffectiveNote").innerHTML = "<strong>Alíquota efetiva aplicada: "+fmtPct(tax.rate)+"</strong> — "+tax.note+". " + scNote;
+    } else { $("taxEffectiveNote").innerHTML = ""; }
+
+    // Posicionamento — opções de preço de cardápio
+    var options = [];
+    if(denom>0 && suggested>0){
+      options.push({key:"exact", label:"Preço exato da conta", price:suggested});
+      var down = to90Down(suggested);
+      if(down>0 && down!==suggested) options.push({key:"down", label:"Termina em ,90 — para baixo", price:down});
+      var up = round2((down===suggested ? down : down) + 1);
+      if(down===suggested) up = round2(suggested + 1);
+      else if(suggested - down < 0.009) up = round2(suggested + 1);
+      options.push({key:"up", label:"Termina em ,90 — para cima", price:up});
+    }
+    var chosenOpt = null;
+    options.forEach(function(o){ if(o.key===state.chosen) chosenOpt = o; });
+    if(!chosenOpt){ chosenOpt = options[0] || null; if(chosenOpt) state.chosen = chosenOpt.key; }
+    var finalPrice = chosenOpt ? chosenOpt.price : 0;
+
+    var posList = $("posList"); posList.innerHTML = "";
+    options.forEach(function(o){
+      var d = decompose(o.price, certo, tax.rate, fees);
+      var mPct = o.price>0 ? d.margin/o.price*100 : 0;
+      var oCmv = o.price>0 ? ingPortion/o.price*100 : 0;
+      var warns = [];
+      if(cmvTarget>0 && oCmv > cmvTarget + 0.15) warns.push("CMV acima do alvo de " + fmtPct(cmvTarget));
+      if(mPct < margin - 0.2) warns.push("margem abaixo da desejada (" + fmtPct(margin) + ")");
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "pos-opt";
+      btn.setAttribute("aria-pressed", o.key===state.chosen ? "true" : "false");
+      btn.innerHTML = '<span class="p-price"></span><span class="p-info"><b></b>margem real de <span class="pm"></span> · CMV de <span class="pc"></span>' + (warns.length ? '<span class="p-warn">⚠ ' + warns.join(" · ") + '</span>' : '') + '</span><span class="p-check">✓ No cardápio</span>';
+      btn.querySelector(".p-price").textContent = fmtBRL.format(o.price);
+      btn.querySelector(".p-info b").textContent = o.label;
+      btn.querySelector(".pm").textContent = fmtPct(mPct);
+      btn.querySelector(".pc").textContent = fmtPct(oCmv);
+      btn.addEventListener("click", function(){ state.chosen = o.key; recalc(); });
+      posList.appendChild(btn);
+    });
+
+    // Decomposição do preço de cardápio escolhido (soma exata)
+    var dec = decompose(finalPrice, certo, tax.rate, fees);
+    var fp = finalPrice>0 ? finalPrice : 1;
+    $("decCost").textContent = fmtBRL.format(dec.cost);
+    $("decTax").textContent = fmtBRL.format(dec.tax);
+    $("decFees").textContent = fmtBRL.format(dec.fees);
+    $("decMargin").textContent = fmtBRL.format(dec.margin);
+    $("decCostPct").textContent = fmtPct(dec.cost/fp*100);
+    $("decTaxPct").textContent = fmtPct(tax.rate);
+    $("decFeesPct").textContent = fmtPct(fees);
+    $("decMarginPct").textContent = fmtPct(dec.margin/fp*100);
+    $("decFeesRow").style.display = fees>0 ? "" : "none";
+    $("decBarCost").style.width = (dec.cost/fp*100) + "%";
+    $("decBarTax").style.width = (Math.max(0,dec.tax)/fp*100) + "%";
+    $("decBarFees").style.width = (Math.max(0,dec.fees)/fp*100) + "%";
+    $("decBarMargin").style.width = (Math.max(0,dec.margin)/fp*100) + "%";
+    $("decSum").textContent = finalPrice>0
+      ? ("De cada " + fmtBRL.format(finalPrice) + " que o cliente paga, a conta fecha assim — custo, imposto" + (fees>0 ? ", taxas" : "") + " e margem somam exatamente o preço.")
+      : "";
+
+    // CMV — um número só, sempre sobre o preço sugerido: cabeçalho,
+    // termômetro e faixa leem o mesmo valor. Os demais preços (opções
+    // de cardápio e preço atual) exibem o próprio CMV, rotulado.
+    var cmv = denom>0 ? cmvSug : 0;
+    $("kpiCmv").textContent = fmtPct(cmv);
+    $("kpiCmvNote").textContent = "ingredientes ÷ preço sugerido · alvo " + fmtPct(cmvTarget>0 ? cmvTarget : 28);
+    var verdict = cmvVerdict(cmv, cmvTarget);
+    $("cmvFill").style.width = Math.min(100, cmv) + "%";
+    $("cmvFill").style.background = verdict.fill;
+    var badge = $("cmvBadge"); badge.className = "badge " + verdict.cls; badge.textContent = verdict.text;
+
+    // Escala do guia rápido: as mesmas faixas relativas ao CMV alvo
+    // que o termômetro usa — nada de escala fixa divergente.
+    var tBand = cmvTarget>0 ? cmvTarget : 28;
+    $("scaleB1").textContent = "✓ Até " + fmtPct(tBand);
+    $("scaleB2").textContent = "! " + fmtPct(tBand) + " a " + fmtPct(tBand+5);
+    $("scaleB3").textContent = "! " + fmtPct(tBand+5) + " a " + fmtPct(tBand+10);
+    $("scaleB4").textContent = "!! Acima de " + fmtPct(tBand+10);
+
+    $("warnBox").className = "warn-box" + (denom<=0 ? " show" : "");
+
+    // Diagnóstico do preço atual — sempre com o custo certo
+    var cur = num("currentPrice"), diag = $("diagCurrent");
+    if(cur>0 && certo>0 && denom>0){
+      var dCur = decompose(cur, certo, tax.rate, fees);
+      var dSug = decompose(suggested, certo, tax.rate, fees);
+      var curMarginPct = dCur.margin/cur*100;
+      var curCmv = ingPortion/cur*100;
+      var onTable = round2(dSug.margin - dCur.margin);
+      var html = "No preço que você cobra hoje, <b>"+fmtBRL.format(cur)+"</b>: a sua margem real é de <b>"+fmtBRL.format(dCur.margin)+"</b> por prato ("+fmtPct(curMarginPct)+") e o CMV fica em <b>"+fmtPct(curCmv)+"</b>.";
+      if(dCur.margin < 0){
+        html += " <span class='loss'><b>Esse prato dá prejuízo hoje</b></span> — o preço não cobre nem o custo certo. O sugerido acima resolve isso com a margem que você pediu.";
+      } else if(onTable > 0){
+        html += " Comparando com o preço sugerido, ficam <span class='loss'><b>"+fmtBRL.format(onTable)+" na mesa por prato</b></span> — em 100 pratos no mês, são <span class='loss'><b>"+fmtBRL.format(onTable*100)+"</b></span> que deixam de entrar.";
+      } else {
+        html += " Você já cobra <b>acima do sugerido</b> — se o cliente aceita bem esse preço, sua margem está protegida.";
+      }
+      diag.innerHTML = html;
+    } else { diag.textContent = ""; }
+
+    last = { recipeCost:recipeCost, ingPortion:ingPortion, pack:pack, labor:labor, certo:certo,
+             suggested:suggested, finalPrice:finalPrice, chosenKey:state.chosen,
+             priceByMargin:priceByMargin, priceByCmv:priceByCmv, driver:driver,
+             cmvTarget:cmvTarget, cmvMenu:(finalPrice>0 ? ingPortion/finalPrice*100 : 0),
+             dec:dec, cmv:cmv, tax:tax, margin:margin, fees:fees, portions:portions, denom:denom };
+  }
+
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.className = "toast show";
+    setTimeout(function(){ t.className = "toast"; }, 2600);
+  }
+
+  function summaryText(){
+    if(!last) return "";
+    var lines = [];
+    lines.push("FICHA DE PRECIFICAÇÃO — " + ($("dishName").value||"Prato sem nome"));
+    lines.push("Tipo: " + (state.type==="prep" ? "Preparado no local" : "Revenda") + " · Rendimento: " + last.portions + " porções");
+    lines.push("");
+    lines.push("INGREDIENTES (na receita inteira):");
+    state.ingredients.forEach(function(i){
+      var fcv = parseBR(i.fc); if(isNaN(fcv)||fcv===0) fcv = 1;
+      lines.push("• " + (i.name||"Ingrediente") + " — " + fmtNumBR(parseBR(i.qty)||0,3) + " " + i.unit + " (FC " + fmtNumBR(fcv,3) + ") · pacote de " + fmtNumBR(parseBR(i.packSize)||0,3) + " " + (i.packUnit||i.unit) + " por " + fmtBRL.format(parseBR(i.packPrice)||0) + " = " + fmtBRL.format(ingCost(i)));
+    });
+    lines.push("");
+    lines.push("CUSTO DO PRATO, PASSO A PASSO:");
+    lines.push("Custo da receita inteira: " + fmtBRL.format(last.recipeCost));
+    lines.push("Ingredientes por porção: " + fmtBRL.format(last.ingPortion));
+    lines.push("+ Embalagem: " + fmtBRL.format(last.pack));
+    lines.push("+ Mão de obra e operação: " + fmtBRL.format(last.labor));
+    lines.push("= CUSTO CERTO DO PRATO: " + fmtBRL.format(last.certo));
+    lines.push("");
+    lines.push("PREÇO:");
+    lines.push("Cenário de tributação: " + last.tax.scenario);
+    lines.push("Imposto efetivo: " + fmtPct(last.tax.rate) + " · Taxas: " + fmtPct(last.fees) + " · Margem desejada: " + fmtPct(last.margin) + " · CMV alvo: " + fmtPct(last.cmvTarget));
+    lines.push("Preço só pela margem: " + fmtBRL.format(last.priceByMargin));
+    lines.push("Preço só pelo CMV alvo: " + fmtBRL.format(last.priceByCmv));
+    lines.push(last.driver==="cmv"
+      ? "Quem definiu o sugerido foi o CMV: só pela margem, o CMV passaria do alvo."
+      : "Quem definiu o sugerido foi a margem: o CMV fica abaixo do alvo, com folga.");
+    lines.push("PREÇO SUGERIDO: " + fmtBRL.format(last.suggested));
+    lines.push("PREÇO DE CARDÁPIO ESCOLHIDO: " + fmtBRL.format(last.finalPrice));
+    lines.push("");
+    lines.push("DE CADA " + fmtBRL.format(last.finalPrice) + ":");
+    lines.push("• " + fmtBRL.format(last.dec.cost) + " pagam o custo do prato");
+    lines.push("• " + fmtBRL.format(last.dec.tax) + " pagam o imposto");
+    if(last.fees>0) lines.push("• " + fmtBRL.format(last.dec.fees) + " pagam as taxas");
+    lines.push("• " + fmtBRL.format(last.dec.margin) + " são a sua margem");
+    lines.push("");
+    lines.push("CMV teórico da ficha (food cost) no preço sugerido: " + fmtPct(last.cmv) + " (alvo: até " + fmtPct(last.cmvTarget) + ")");
+    if(last.finalPrice!==last.suggested) lines.push("CMV teórico da ficha no preço de cardápio escolhido: " + fmtPct(last.cmvMenu));
+    var cur = num("currentPrice");
+    if(cur>0){
+      var dCur = decompose(cur, last.certo, last.tax.rate, last.fees);
+      var dSug = decompose(last.suggested, last.certo, last.tax.rate, last.fees);
+      var onTable = round2(dSug.margin - dCur.margin);
+      lines.push("Preço atual: " + fmtBRL.format(cur) + " — margem real de " + fmtBRL.format(dCur.margin) + " por prato (" + fmtPct(dCur.margin/cur*100) + ") · CMV nesse preço: " + fmtPct(last.ingPortion/cur*100));
+      if(onTable>0) lines.push("Fica na mesa: " + fmtBRL.format(onTable) + " por prato · " + fmtBRL.format(onTable*100) + " em 100 pratos/mês");
+    }
+    lines.push("");
+    lines.push("Gerado pela Calculadora PrecificaCMV. Simulador educativo — confirme alíquotas com seu contador.");
+    return lines.join("\n");
+  }
+
+  // Events
+  $("addIng").addEventListener("click", function(){
+    state.ingredients.push({name:"", qty:0, unit:"g", fc:1.00, packPrice:0, packSize:1000, packUnit:"g"});
+    renderIngredients(); recalc();
+    var inputs = $("ingList").querySelectorAll('.ing:last-child input[data-f="name"]');
+    if(inputs.length) inputs[0].focus();
+  });
+  ["dishName","portions","packCost","laborCost","feePct","cmvTarget","refRate","manualRate","currentPrice"].forEach(function(id){
+    $(id).addEventListener("input", recalc);
+    $(id).addEventListener("change", function(){
+      var el = $(id);
+      if(id==="packCost"||id==="laborCost"||id==="currentPrice") el.value = fmtMoneyIn(parseBR(el.value));
+      else if(id==="feePct"||id==="cmvTarget"||id==="refRate"||id==="manualRate") el.value = fmtNumBR(parseBR(el.value),1);
+      recalc();
+    });
+  });
+  $("marginRange").addEventListener("input", function(){ $("marginInput").value = this.value; $("marginLabel").textContent = this.value + "%"; recalc(); });
+  $("marginInput").addEventListener("input", function(){ var v = Math.min(60, Math.max(0, num("marginInput"))); $("marginRange").value = v; $("marginLabel").textContent = (this.value||0) + "%"; recalc(); });
+  $("marginInput").addEventListener("change", function(){ var v = num("marginInput"); this.value = this.value==="" ? "" : String(Math.round(v)); $("marginRange").value = Math.min(60, Math.max(0, v)); $("marginLabel").textContent = (this.value||0) + "%"; recalc(); });
+
+  function setType(t){
+    state.type = t;
+    $("typePrep").setAttribute("aria-pressed", t==="prep" ? "true":"false");
+    $("typeResale").setAttribute("aria-pressed", t==="resale" ? "true":"false");
+    recalc();
+  }
+  $("typePrep").addEventListener("click", function(){ setType("prep"); });
+  $("typeResale").addEventListener("click", function(){ setType("resale"); });
+
+  function setTaxMode(m){
+    var changed = state.taxMode !== m;
+    state.taxMode = m;
+    $("taxT2027").setAttribute("aria-pressed", m==="t2027" ? "true":"false");
+    $("taxPleno").setAttribute("aria-pressed", m==="pleno" ? "true":"false");
+    $("taxManual").setAttribute("aria-pressed", m==="manual" ? "true":"false");
+    $("taxScenarioFields").hidden = m==="manual";
+    $("taxManualFields").hidden = m!=="manual";
+    if(changed && m==="t2027") $("refRate").value = "11,4";
+    if(changed && m==="pleno") $("refRate").value = "26,5";
+    $("refRateHint").textContent = m==="t2027"
+      ? "CBS de 11,3% (referência do TCU) + IBS de 0,1% em 2027. Estimativa — ajuste conforme a orientação do seu contador."
+      : "Estimativa de referência para o regime pleno, ao fim da transição. Ajuste conforme a orientação do seu contador.";
+    recalc();
+  }
+  $("taxT2027").addEventListener("click", function(){ setTaxMode("t2027"); });
+  $("taxPleno").addEventListener("click", function(){ setTaxMode("pleno"); });
+  $("taxManual").addEventListener("click", function(){ setTaxMode("manual"); });
+
+  $("btnCopy").addEventListener("click", function(){
+    var text = summaryText();
+    function done(){ toast("Resumo copiado — é só colar onde quiser."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Não foi possível copiar automaticamente."); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  $("btnExample").addEventListener("click", function(){
+    state.ingredients = EXAMPLE.map(function(i){ return Object.assign({}, i); });
+    state.chosen = "exact";
+    $("dishName").value = "Prato executivo de frango";
+    $("portions").value = 10;
+    $("packCost").value = "1,50";
+    $("laborCost").value = "3,50";
+    $("cmvTarget").value = "28";
+    $("currentPrice").value = "27,90";
+    $("refRate").value = "26,5";
+    setTaxMode("pleno");
+    renderIngredients(); recalc(); toast("Exemplo restaurado.");
+  });
+
+  $("btnPdf").addEventListener("click", function(){
+    var text = summaryText();
+    if(window.jspdf && window.jspdf.jsPDF){
+      try{
+        var doc = new window.jspdf.jsPDF({unit:"mm", format:"a4"});
+        doc.setFont("helvetica","bold"); doc.setFontSize(16);
+        doc.text("PrecificaCMV — Ficha de precificação", 15, 20);
+        doc.setFont("helvetica","normal"); doc.setFontSize(11);
+        var lines = doc.splitTextToSize(text, 180);
+        doc.text(lines, 15, 32);
+        doc.setFontSize(8); doc.setTextColor(110);
+        doc.text("Colar na parede da cozinha: confira o custo dos ingredientes a cada nova compra e reprifique se o CMV passar do seu alvo.", 15, 282);
+        doc.save("precificacmv-" + (($("dishName").value||"prato").toLowerCase().replace(/[^a-z0-9]+/gi,"-")) + ".pdf");
+        toast("PDF gerado — confira seus downloads.");
+        return;
+      }catch(e){ /* cai para o fallback abaixo */ }
+    }
+    var blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "precificacmv-resumo.txt"; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    toast("Resumo baixado em texto (PDF indisponível neste navegador).");
+  });
+
+  // Init
+  state.ingredients = EXAMPLE.map(function(i){ return Object.assign({}, i); });
+  renderIngredients();
+  recalc();
+})();
+</script>
+</body>
+</html>
