@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Prately — Know what every plate really costs</title>
+    <meta name="description" content="Prately keeps your recipe cards alive: change one ingredient price and every dish re-costs itself, with a suggested price for the dining room and for each delivery app." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --green: #173B2C;
+        --green-deep: #102A1F;
+        --green-raise: #1E4634;
+        --gold: #E7CE8B;
+        --gold-dim: #B9A05F;
+        --ivory: #F5EFE0;
+        --ivory-soft: rgba(245, 239, 224, 0.78);
+        --ivory-faint: rgba(245, 239, 224, 0.55);
+        --line: rgba(231, 206, 139, 0.28);
+        --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+        --sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--green);
+        color: var(--ivory);
+        font-family: var(--sans);
+        font-size: 1.0625rem;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection { background: var(--gold); color: var(--green-deep); }
+
+      .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+      .narrow { max-width: 44rem; }
+
+      h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0; }
+      p { margin: 0; }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        padding: 4.5rem 0 4rem;
+        border-bottom: 1px solid var(--line);
+        background:
+          radial-gradient(60rem 30rem at 85% -10%, rgba(231, 206, 139, 0.10), transparent 60%),
+          var(--green);
+      }
+      .brand {
+        font-family: var(--serif);
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--gold);
+      }
+      .brand span { color: var(--ivory); font-weight: 500; }
+      .hero h1 {
+        font-size: clamp(2.6rem, 8.5vw, 4.6rem);
+        margin-top: 2.75rem;
+        max-width: 15ch;
+      }
+      .hero h1 em { font-style: italic; color: var(--gold); }
+      .hero .sub {
+        margin-top: 1.5rem;
+        font-size: clamp(1.1rem, 3.4vw, 1.3rem);
+        color: var(--ivory-soft);
+        max-width: 38rem;
+      }
+      .cta-row { margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 3.25rem;
+        padding: 0.8rem 1.7rem;
+        background: var(--gold);
+        color: var(--green-deep);
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 1.05rem;
+        text-decoration: none;
+        border-radius: 999px;
+        border: 1px solid var(--gold);
+        transition: background 0.2s ease, transform 0.2s ease;
+      }
+      .btn:hover { background: #F0DCA6; }
+      .btn:active { transform: scale(0.98); }
+      .btn:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; }
+      .cta-note { color: var(--ivory-faint); font-size: 0.95rem; }
+
+      .hero-strip {
+        margin-top: 3.5rem;
+        display: grid;
+        gap: 0;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        overflow: hidden;
+      }
+      .hero-strip div {
+        padding: 1.1rem 1.25rem;
+        background: rgba(16, 42, 31, 0.55);
+      }
+      .hero-strip div + div { border-top: 1px solid var(--line); }
+      .hero-strip .k {
+        font-family: var(--serif);
+        font-size: 1.35rem;
+        color: var(--gold);
+        display: block;
+      }
+      .hero-strip .v { color: var(--ivory-soft); font-size: 0.98rem; }
+      @media (min-width: 44rem) {
+        .hero-strip { grid-template-columns: repeat(3, 1fr); }
+        .hero-strip div + div { border-top: none; border-left: 1px solid var(--line); }
+      }
+
+      /* ---------- Sections ---------- */
+      section { padding: 4rem 0; }
+      section + section { border-top: 1px solid var(--line); }
+      .sec-head { max-width: 40rem; }
+      .sec-head h2 { font-size: clamp(1.9rem, 5.5vw, 2.7rem); }
+      .sec-head h2 em { font-style: italic; color: var(--gold); }
+      .sec-head p { margin-top: 1rem; color: var(--ivory-soft); font-size: 1.08rem; }
+
+      /* Problem beats */
+      .beats { margin-top: 2.75rem; display: grid; gap: 1rem; }
+      @media (min-width: 52rem) { .beats { grid-template-columns: repeat(3, 1fr); } }
+      .beat {
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        padding: 1.6rem 1.5rem;
+        background: rgba(16, 42, 31, 0.45);
+      }
+      .beat .num {
+        font-family: var(--serif);
+        font-style: italic;
+        font-size: 1.6rem;
+        color: var(--gold);
+      }
+      .beat h3 { font-size: 1.3rem; margin-top: 0.6rem; }
+      .beat p { margin-top: 0.6rem; color: var(--ivory-soft); font-size: 1rem; }
+
+      /* How it works */
+      .steps { margin-top: 2.75rem; display: grid; gap: 1rem; }
+      @media (min-width: 52rem) { .steps { grid-template-columns: 1fr 1fr; } }
+      .step {
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        padding: 1.75rem 1.6rem;
+        background: var(--green-raise);
+      }
+      .step .tag {
+        display: inline-block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--gold);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.3rem 0.8rem;
+      }
+      .step h3 { font-size: 1.45rem; margin-top: 1rem; }
+      .step p { margin-top: 0.65rem; color: var(--ivory-soft); }
+      .step ul { margin: 0.8rem 0 0; padding-left: 1.15rem; color: var(--ivory-soft); }
+      .step li + li { margin-top: 0.35rem; }
+      .step strong { color: var(--ivory); }
+
+      /* Worked example */
+      .example {
+        margin-top: 2.75rem;
+        border: 1px solid var(--gold-dim);
+        border-radius: 1.25rem;
+        background: var(--green-deep);
+        overflow: hidden;
+      }
+      .example-head {
+        padding: 1.75rem 1.6rem 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem 1.5rem;
+      }
+      .example-head h3 { font-size: 1.6rem; }
+      .example-head .dish-note { color: var(--ivory-faint); font-size: 0.95rem; }
+      .ledger { padding: 1.25rem 1.6rem 0; }
+      .ledger table { width: 100%; border-collapse: collapse; font-size: 1.02rem; }
+      .ledger td { padding: 0.55rem 0; border-bottom: 1px dashed rgba(245, 239, 224, 0.18); }
+      .ledger td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .ledger tr.total td {
+        border-bottom: none;
+        border-top: 2px solid var(--gold);
+        padding-top: 0.8rem;
+        font-weight: 700;
+        font-size: 1.12rem;
+      }
+      .ledger tr.total td:last-child { color: var(--gold); }
+      .versus {
+        padding: 1.5rem 1.6rem 0;
+        display: grid;
+        gap: 1rem;
+      }
+      @media (min-width: 44rem) { .versus { grid-template-columns: 1fr 1fr; } }
+      .v-box {
+        border: 1px solid var(--line);
+        border-radius: 0.9rem;
+        padding: 1.2rem 1.25rem;
+      }
+      .v-box .label { font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ivory-faint); font-weight: 700; }
+      .v-box .price { font-family: var(--serif); font-size: 2rem; margin-top: 0.3rem; }
+      .v-box .why { color: var(--ivory-soft); font-size: 0.97rem; margin-top: 0.35rem; }
+      .v-box.winner { border-color: var(--gold); background: rgba(231, 206, 139, 0.07); }
+      .v-box.winner .price { color: var(--gold); }
+
+      .breakdown { padding: 1.75rem 1.6rem 1.9rem; }
+      .breakdown .b-title { font-weight: 700; margin-bottom: 0.9rem; }
+      .bar { display: flex; height: 2.4rem; border-radius: 0.6rem; overflow: hidden; border: 1px solid var(--line); }
+      .bar .seg-cost { background: var(--gold); }
+      .bar .seg-fees { background: #8A7440; }
+      .bar .seg-margin { background: rgba(245, 239, 224, 0.85); }
+      .legend { margin-top: 0.9rem; display: grid; gap: 0.45rem; font-size: 0.98rem; color: var(--ivory-soft); }
+      @media (min-width: 44rem) { .legend { grid-template-columns: repeat(3, 1fr); } }
+      .legend .item { display: flex; align-items: baseline; gap: 0.5rem; }
+      .dot { width: 0.7rem; height: 0.7rem; border-radius: 0.2rem; flex: none; position: relative; top: 0.05rem; }
+      .dot.cost { background: var(--gold); }
+      .dot.fees { background: #8A7440; }
+      .dot.margin { background: rgba(245, 239, 224, 0.85); }
+      .legend b { color: var(--ivory); font-variant-numeric: tabular-nums; }
+
+      .contrast {
+        margin: 0 1.6rem 1.9rem;
+        border-top: 1px solid var(--line);
+        padding-top: 1.4rem;
+        color: var(--ivory-soft);
+      }
+      .contrast strong { color: var(--ivory); }
+      .contrast .big { font-family: var(--serif); color: var(--gold); font-size: 1.25rem; }
+
+      /* Two countries */
+      .countries { margin-top: 2.75rem; display: grid; gap: 1rem; }
+      @media (min-width: 52rem) { .countries { grid-template-columns: 1fr 1fr; } }
+      .country {
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        padding: 1.75rem 1.6rem;
+        background: rgba(16, 42, 31, 0.45);
+      }
+      .country h3 { font-size: 1.5rem; }
+      .country h3 span { color: var(--gold); font-style: italic; }
+      .country p { margin-top: 0.7rem; color: var(--ivory-soft); }
+
+      /* Roadmap */
+      .roadmap { margin-top: 2.75rem; display: grid; gap: 1rem; }
+      @media (min-width: 52rem) { .roadmap { grid-template-columns: 1fr 1fr; } }
+      .road-item {
+        border: 1px dashed var(--gold-dim);
+        border-radius: 1rem;
+        padding: 1.6rem 1.5rem;
+      }
+      .road-item .tag {
+        font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em;
+        text-transform: uppercase; color: var(--gold);
+      }
+      .road-item h3 { font-size: 1.35rem; margin-top: 0.7rem; }
+      .road-item p { margin-top: 0.55rem; color: var(--ivory-soft); }
+
+      /* Founding */
+      .founding {
+        border: 1px solid var(--gold-dim);
+        border-radius: 1.25rem;
+        padding: 2.5rem 1.75rem;
+        background: var(--green-deep);
+        text-align: center;
+      }
+      .founding h2 { font-size: clamp(1.9rem, 5.5vw, 2.6rem); }
+      .founding h2 em { font-style: italic; color: var(--gold); }
+      .founding p { margin: 1.1rem auto 0; max-width: 36rem; color: var(--ivory-soft); font-size: 1.08rem; }
+      .founding .price-line {
+        font-family: var(--serif);
+        font-size: 1.5rem;
+        color: var(--ivory);
+        margin-top: 1.4rem;
+      }
+      .founding .price-line b { color: var(--gold); font-size: 1.9rem; }
+      .founding .cta-row { justify-content: center; }
+
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 2.5rem 0 3rem;
+        color: var(--ivory-faint);
+        font-size: 0.95rem;
+      }
+      footer .f-brand { font-family: var(--serif); color: var(--gold); font-size: 1.15rem; }
+      footer p + p { margin-top: 0.5rem; }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .bar .seg-cost, .bar .seg-fees, .bar .seg-margin { transition: flex-grow 0.8s ease; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- 1. Hero -->
+    <header class="hero">
+      <div class="wrap">
+        <div class="brand">Prately<span>.</span></div>
+        <h1>Know what every plate <em>really</em> costs.</h1>
+        <p class="sub">Recipe cards that stay alive: change one ingredient price and every dish on your menu re-costs itself — with a suggested price for the dining room and for each delivery app you sell on.</p>
+        <div class="cta-row">
+          <a class="btn" href="calculator/">Try the free calculator</a>
+          <span class="cta-note">Free, in your browser. No sign-up, nothing to install.</span>
+        </div>
+        <div class="hero-strip" aria-label="What Prately does">
+          <div>
+            <span class="k">Living recipe cards</span>
+            <span class="v">Preps inside dishes. One price change ripples through the whole menu.</span>
+          </div>
+          <div>
+            <span class="k">A price per channel</span>
+            <span class="v">Dining room, your own delivery, DoorDash, Uber Eats and Grubhub — commission included.</span>
+          </div>
+          <div>
+            <span class="k">Nothing hard-coded</span>
+            <span class="v">Every number in the math is yours to edit: packaging, labor, fees, targets.</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 2. The problem -->
+      <section aria-labelledby="problem-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="problem-h">Most menus are priced on <em>memory.</em></h2>
+            <p>The recipe was costed once, months ago, in a spreadsheet nobody has opened since. The menu never noticed what changed.</p>
+          </div>
+          <div class="beats">
+            <article class="beat">
+              <span class="num">01</span>
+              <h3>Prices set by gut feel</h3>
+              <p>A round number that “sounds right” for the neighborhood — never checked against what the plate actually costs to produce today.</p>
+            </article>
+            <article class="beat">
+              <span class="num">02</span>
+              <h3>Ingredients move. The menu doesn’t.</h3>
+              <p>Chicken goes up 20% and the dish quietly stops making money. Without a live link between supplier prices and the menu, nobody sees it happen.</p>
+            </article>
+            <article class="beat">
+              <span class="num">03</span>
+              <h3>Delivery apps take their cut</h3>
+              <p>Marketplaces charge 15–30% per order. If the menu price was set for the dining room, that commission comes straight out of your margin.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. How it works -->
+      <section aria-labelledby="how-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="how-h">One engine, from ingredient <em>to menu price.</em></h2>
+            <p>Prately connects the four pieces most restaurants keep in separate spreadsheets — so a cost is never typed twice, and a price is never a guess.</p>
+          </div>
+          <div class="steps">
+            <article class="step">
+              <span class="tag">Step 1 · Ingredient base</span>
+              <h3>Every ingredient, costed once</h3>
+              <p>Register each ingredient with its package price, package size and yield factor. Prately works out the real cost per ounce or per unit — trim, peel and shrinkage included — and every recipe draws from that single base.</p>
+            </article>
+            <article class="step">
+              <span class="tag">Step 2 · Living recipe cards</span>
+              <h3>Preps inside dishes, costs that cascade</h3>
+              <p>Build a sauce, a marinade or a side once, then use it inside as many dishes as you like. When an ingredient price changes, the prep re-costs, and every dish that uses it re-costs with it. Nothing goes stale.</p>
+            </article>
+            <article class="step">
+              <span class="tag">Step 3 · Pricing engine</span>
+              <h3>True cost in, suggested price out</h3>
+              <ul>
+                <li><strong>True cost</strong> = portion cost + packaging + labor. No hidden fixed values — every field is editable.</li>
+                <li>The engine prices the dish <strong>two ways</strong> — by your target margin and by your food-cost target — and the <strong>higher price wins</strong>.</li>
+                <li>You see the <strong>exact breakdown</strong> of the suggested price, and where it lands at a menu-friendly <strong>.90</strong> price point.</li>
+              </ul>
+            </article>
+            <article class="step">
+              <span class="tag">Step 4 · Price per channel</span>
+              <h3>The same dish, priced for where it’s sold</h3>
+              <p>A plate sold in the dining room and the same plate sold on an app are two different businesses. Prately suggests a price for each channel — dining room, your own delivery, DoorDash, Uber Eats and Grubhub — with that channel’s commission inside the math, not taken out of your pocket afterwards.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Worked example -->
+      <section aria-labelledby="example-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="example-h">One plate, <em>worked end to end.</em></h2>
+            <p>This is the same example the free calculator runs, with the same numbers — so you can reproduce every cent of it yourself.</p>
+          </div>
+
+          <div class="example">
+            <div class="example-head">
+              <h3>Grilled chicken plate</h3>
+              <span class="dish-note">True cost build-up</span>
+            </div>
+            <div class="ledger">
+              <table>
+                <tbody>
+                  <tr><td>Portion cost (ingredients, from the recipe card)</td><td>$4.72</td></tr>
+                  <tr><td>Packaging</td><td>$0.80</td></tr>
+                  <tr><td>Labor &amp; operation</td><td>$1.75</td></tr>
+                  <tr class="total"><td>True cost</td><td>$7.27</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="versus">
+              <div class="v-box">
+                <div class="label">Price by margin</div>
+                <div class="price">$11.92</div>
+                <p class="why">True cost grossed up to hit the target margin after fees.</p>
+              </div>
+              <div class="v-box winner">
+                <div class="label">Price by food-cost target · 28%</div>
+                <div class="price">$16.86</div>
+                <p class="why">Portion cost held to 28% of the price. This is the higher of the two — <strong>so $16.86 is the suggested price.</strong></p>
+              </div>
+            </div>
+
+            <div class="breakdown">
+              <p class="b-title">Where the $16.86 goes</p>
+              <div class="bar" role="img" aria-label="Breakdown of the $16.86 suggested price: $7.27 true cost, $0.67 fees, $8.92 margin.">
+                <div class="seg-cost" style="flex-grow: 727"></div>
+                <div class="seg-fees" style="flex-grow: 67"></div>
+                <div class="seg-margin" style="flex-grow: 892"></div>
+              </div>
+              <div class="legend">
+                <span class="item"><span class="dot cost"></span>True cost <b>$7.27</b></span>
+                <span class="item"><span class="dot fees"></span>Fees <b>$0.67</b></span>
+                <span class="item"><span class="dot margin"></span>Margin <b>$8.92</b></span>
+              </div>
+            </div>
+
+            <p class="contrast">Now the contrast: price this plate by gut feel at <strong>$13.90</strong> and the food cost quietly runs at <span class="big">33.9%</span> — not the 28% target ($4.72 ÷ $13.90). The plate still sells. It just stops paying for itself, one order at a time.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Two countries -->
+      <section aria-labelledby="countries-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="countries-h">Two countries, <em>one product.</em></h2>
+            <p>The engine is the same everywhere. What changes is the rule pack it runs on — because a price is built differently on each side of the border.</p>
+          </div>
+          <div class="countries">
+            <article class="country">
+              <h3>United States <span>— tax on top</span></h3>
+              <p>Sales tax is charged to the customer on top of the menu price, so it never distorts your math. The US rule pack keeps food cost at the center of the pricing engine and the delivery apps’ commissions inside each channel price.</p>
+            </article>
+            <article class="country">
+              <h3>Brazil <span>— tax inside the price</span></h3>
+              <p>In Brazil the tax sits inside the menu price, and a tax reform is rewriting the rates. The Brazilian rule pack prices with tax in the number and models the reform scenarios, so a menu built today isn’t priced on yesterday’s rules.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Coming next -->
+      <section aria-labelledby="next-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="next-h">Coming next — <em>the roadmap.</em></h2>
+            <p>These are in development, not in the product yet. They are listed here so early members know where Prately is going — nothing on this page will call them features before they ship.</p>
+          </div>
+          <div class="roadmap">
+            <article class="road-item">
+              <span class="tag">Roadmap</span>
+              <h3>Price radar</h3>
+              <p>Your ingredient base keeps a price history. When a price rises, the radar shows exactly which dishes broke their food-cost target — and what the new suggested price is — instead of letting you find out at the end of the month.</p>
+            </article>
+            <article class="road-item">
+              <span class="tag">Roadmap</span>
+              <h3>Multilingual QR menu</h3>
+              <p>A QR menu generated straight from your recipe cards: when a price changes in Prately, the menu your guests scan changes with it — in more than one language, without reprinting or re-uploading anything.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Founding cohort -->
+      <section aria-labelledby="founding-h">
+        <div class="wrap">
+          <div class="founding">
+            <h2 id="founding-h">Built with a <em>founding cohort</em> first.</h2>
+            <p>Prately opens first to a small founding cohort of restaurant owners who price their menus with it while it grows. Founding members lock a one-time founding price for early access.</p>
+            <p class="price-line">Founding price: <b>US$ 29</b>, one time.</p>
+            <p>Founding access opens soon. Until it does, the free calculator is the way to start: run your own plate through the same engine and see what it really costs.</p>
+            <div class="cta-row">
+              <a class="btn" href="calculator/">Try the free calculator</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 8. Footer -->
+    <footer>
+      <div class="wrap">
+        <p class="f-brand">Prately</p>
+        <p>Know what every plate really costs.</p>
+        <p>Educational pricing tool; not a substitute for your accountant.</p>
+      </div>
+    </footer>
+
+  </body>
+</html>
