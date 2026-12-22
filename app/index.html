@@ -11,7 +11,24 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="bloqueado">
+<section id="tela-acesso" class="tela-acesso" aria-label="Acesso ao app">
+  <div class="acesso-caixa">
+    <div class="marca-acesso">
+      <span class="marca-simbolo" aria-hidden="true">P</span>
+      <span class="marca-texto">Precifica<strong>CMV</strong></span>
+    </div>
+    <h1>Acesso ao app</h1>
+    <p class="ajuda-acesso">Digite o código de acesso que está na sua área de membros da Kiwify.</p>
+    <form id="form-acesso" class="form-acesso" autocomplete="off">
+      <label class="so-visual" for="codigo-acesso">Código de acesso</label>
+      <input id="codigo-acesso" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Código de acesso">
+      <p id="erro-acesso" class="erro-acesso" hidden>Código não reconhecido. Confira o código na sua área de membros da Kiwify e tente de novo.</p>
+      <button id="btn-acesso" class="btn dourado" type="submit">Entrar</button>
+    </form>
+  </div>
+</section>
+
 <header class="topo">
   <div class="topo-in">
     <a class="marca" href="#/pratos">
@@ -39,6 +56,7 @@
 </nav>
 
 <script src="engine.js"></script>
+<script src="access.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

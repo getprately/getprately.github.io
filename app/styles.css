@@ -182,5 +182,36 @@ table.simples td.num,table.simples th.num{text-align:right;font-variant-numeric:
   border:1px solid var(--linha);border-radius:999px;padding:8px 14px;background:#fff;cursor:pointer;font-size:.92rem;
   display:inline-flex;align-items:center;gap:8px;
 }
+/* ---------- tela de acesso (trava por código) ---------- */
+#tela-acesso{display:none}
+body.bloqueado{padding-bottom:0}
+body.bloqueado .topo,body.bloqueado .view,body.bloqueado .rodape,body.bloqueado .nav-base{display:none}
+body.bloqueado #tela-acesso{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;min-height:100dvh;padding:22px 16px;
+  background:var(--verde);
+  background:linear-gradient(160deg,var(--verde) 0%,var(--verde-escuro) 100%);
+}
+.acesso-caixa{
+  background:var(--papel);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.28);
+  padding:28px 22px;width:100%;max-width:400px;text-align:center;
+}
+.acesso-caixa h1{font-size:1.35rem;margin-top:14px}
+.marca-acesso{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--verde)}
+.marca-acesso .marca-texto strong{color:var(--dourado-escuro)}
+.ajuda-acesso{color:var(--cinza);font-size:.95rem;max-width:32ch;margin:6px auto 0}
+.form-acesso{display:grid;gap:12px;margin-top:20px}
+.form-acesso input{
+  border:1px solid var(--linha);border-radius:10px;padding:13px 14px;background:#fff;width:100%;
+  text-align:center;font-size:1.1rem;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;color:var(--verde);
+}
+.form-acesso input:focus{outline:2px solid var(--dourado);border-color:var(--dourado-escuro)}
+.form-acesso .btn{justify-content:center;padding:13px 18px;font-size:1rem}
+.erro-acesso{
+  background:var(--alerta-fundo);color:#6d2716;border-radius:10px;
+  padding:10px 12px;font-size:.9rem;margin:0;text-align:left;
+}
+.so-visual{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
 .radio-linha input{accent-color:var(--verde)}
 .radio-linha label:has(input:checked){background:var(--verde);color:var(--marfim);border-color:var(--verde);font-weight:600}

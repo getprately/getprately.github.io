@@ -605,6 +605,42 @@
     });
   }
 
-  window.addEventListener('hashchange', render);
-  render();
+  /* ---------------- trava de acesso (código rotativo mensal) ----------------
+     O desbloqueio fica salvo neste aparelho, junto da base local, sem expirar:
+     depois de entrar uma vez, o app não pede o código de novo. */
+  var ACCESS_KEY = 'precificacmv.acesso.v1';
+  function acessoLiberado() {
+    try { return localStorage.getItem(ACCESS_KEY) === 'ok'; } catch (err) { return false; }
+  }
+  function liberarAcesso() {
+    try { localStorage.setItem(ACCESS_KEY, 'ok'); } catch (err) {}
+    document.body.classList.remove('bloqueado');
+    render();
+  }
+  function montarTrava() {
+    var form = document.getElementById('form-acesso');
+    if (!form || !window.PrecificaAccess) return; // sem a trava carregada, fica bloqueado
+    var input = document.getElementById('codigo-acesso');
+    var erro = document.getElementById('erro-acesso');
+    var botao = document.getElementById('btn-acesso');
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      erro.hidden = true;
+      botao.disabled = true;
+      window.PrecificaAccess.conferirCodigo(input.value, new Date()).then(function (res) {
+        botao.disabled = false;
+        if (res && res.ok) liberarAcesso();
+        else { erro.hidden = false; input.focus(); input.select(); }
+      });
+    });
+    input.focus();
+  }
+
+  window.addEventListener('hashchange', function () { if (acessoLiberado()) render(); });
+  if (acessoLiberado()) {
+    document.body.classList.remove('bloqueado');
+    render();
+  } else {
+    montarTrava();
+  }
 })();
